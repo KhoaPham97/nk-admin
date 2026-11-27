@@ -565,11 +565,6 @@ const Orders = () => {
       color: "info",
     },
     {
-      value: "processing",
-      label: "Đang xử lý",
-      color: "primary",
-    },
-    {
       value: "shipping",
       label: "Đang giao",
       color: "secondary",
