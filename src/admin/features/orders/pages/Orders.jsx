@@ -270,11 +270,20 @@ const Orders = () => {
         navigate("/admin/login");
         return;
       }
-      const params = { page, limit }; // ================================================= // SEARCH // =================================================
+      const params = { page, limit };
+
+      // SEARCH
       if (search.trim()) {
         params.search = search.trim();
       }
-      // ================================================= // STATUS // ================================================= if (status !== "all") { params.status = status; } // ================================================= // DATE FILTER // BE nhận: // fromDate=YYYY-MM-DD // toDate=YYYY-MM-DD // =================================================
+
+      // STATUS
+      if (status !== "all") {
+        params.status = status;
+      }
+
+      // DATE FILTER
+      // Backend nhận fromDate=YYYY-MM-DD và toDate=YYYY-MM-DD
       const dateParams = getDateParams(dateRange, customFromDate, customToDate);
       if (dateParams === null) return;
       Object.assign(params, dateParams);
