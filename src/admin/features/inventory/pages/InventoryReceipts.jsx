@@ -44,7 +44,7 @@ import {
   Visibility,
 } from "@mui/icons-material";
 
-import axios from "axios";
+import axios from "../../../../services/apiClient.js";
 import { useNavigate } from "react-router-dom";
 import SyncBatchCostsButton from "./SyncBatchCostsButton";
 import { API_ENDPOINTS } from "../../../../api";
