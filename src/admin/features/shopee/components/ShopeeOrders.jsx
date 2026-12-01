@@ -115,6 +115,12 @@ export default function ShopeeOrders() {
   const [socketConnected, setSocketConnected] = useState(false);
   const [lastSocketSync, setLastSocketSync] = useState(null);
 
+  // Historical RawData backfill (separate from inventory sync).
+  const [rawBackfill, setRawBackfill] = useState(null);
+  const [rawBackfillBusy, setRawBackfillBusy] = useState(false);
+  const [rawFromDate, setRawFromDate] = useState("2020-01-01");
+  const [rawToDate, setRawToDate] = useState(new Date().toLocaleDateString("en-CA"));
+
   // Luôn tham chiếu đến hàm loadOrders mới nhất
   const loadOrdersRef = useRef(null);
 
@@ -436,7 +442,7 @@ export default function ShopeeOrders() {
       {/* ERROR */}
       {error && <div className="sho-alert sho-alert-error">{error}</div>}
 
-      {/* STATISTICS */}
+      {/* HISTORICAL RAW DATA BACKFILL */}\n      <div className="sho-alert" style={{ marginBottom: 16 }}>\n        <strong>Đồng bộ RawData đơn hàng quá khứ</strong>\n        <p style={{ margin: "6px 0 10px" }}>Lấy lại dữ liệu người mua/người nhận và lưu RawData từ Shopee. Tiến trình chạy theo từng trang, có thể tiếp tục nếu bị gián đoạn. Không tạo thông báo và không tác động tồn kho.</p>\n        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>\n          <label>Từ ngày <input type="date" value={rawFromDate} onChange={(e) => setRawFromDate(e.target.value)} disabled={rawBackfillBusy} /></label>\n          <label>Đến ngày <input type="date" value={rawToDate} onChange={(e) => setRawToDate(e.target.value)} disabled={rawBackfillBusy} /></label>\n          <button className="sho-btn sho-btn-primary" onClick={handleRawDataBackfill} disabled={rawBackfillBusy || !shopId || !rawFromDate || !rawToDate || rawFromDate > rawToDate}>\n            {rawBackfillBusy ? "Đang đồng bộ..." : rawBackfill?.status === "running" ? "Tiếp tục đồng bộ" : rawBackfill?.status === "completed" ? "Đồng bộ lại" : "Bắt đầu đồng bộ"}\n          </button>\n        </div>\n        {rawBackfill && <div style={{ marginTop: 10, fontSize: 13 }}>\n          <div>Trạng thái: <strong>{rawBackfill.status === "completed" ? "Hoàn tất" : rawBackfill.status === "running" ? "Đang chạy / có thể tiếp tục" : rawBackfill.status}</strong></div>\n          <div>Đã quét: {Number(rawBackfill.scannedOrders || 0).toLocaleString("vi-VN")} đơn · Cập nhật: {Number(rawBackfill.updatedOrders || 0).toLocaleString("vi-VN")} · Tạo mới: {Number(rawBackfill.createdOrders || 0).toLocaleString("vi-VN")} · Thiếu chi tiết: {Number(rawBackfill.missingDetails || 0).toLocaleString("vi-VN")}</div>\n          {rawBackfill.lastError && <div style={{ color: "#b91c1c" }}>Lỗi gần nhất: {rawBackfill.lastError}</div>}\n        </div>}\n      </div>\n\n      {/* STATISTICS */}
       <div className="sho-order-stats">
         <div>
           <span>Đơn trong danh sách</span>
