@@ -237,11 +237,6 @@ const AdminSidebar = ({
           icon: <AddShoppingCartIcon />,
           path: "/admin/orders/create",
         },
-        {
-          label: "Thống kê hủy & trả hàng",
-          icon: <AssessmentOutlinedIcon />,
-          path: "/admin/order-outcomes",
-        },
       ],
     },
 
