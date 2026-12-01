@@ -84,7 +84,6 @@ export default function BasicExample() {
               ORDERS
           ======================================== */}
           <Route path="orders" element={<Orders />} />
-          <Route path="order-outcomes" element={<OrderOutcomeStats />} />
           <Route path="orders/create" element={<CreateOrder />} />
           {/* ========================================
               INVOICE
