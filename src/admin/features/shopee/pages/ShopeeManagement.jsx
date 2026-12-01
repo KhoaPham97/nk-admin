@@ -93,7 +93,7 @@ const MENU_ITEMS = [
     id: "outcome-stats",
     label: "Thống kê hủy & trả",
     description: "Số đơn và số lượng sản phẩm hủy, trả",
-    icon: ChartNoAxesCombined,
+    icon: BarChart3,
   },
   {
     id: "history",
