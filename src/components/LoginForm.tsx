@@ -1,5 +1,5 @@
 import { FC, FormEvent, useState } from "react";
-import axios from "axios";
+import axios from "../services/apiClient.js";
 import {
   AiOutlineArrowLeft,
   AiOutlineLock,
