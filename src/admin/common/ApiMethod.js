@@ -1,4 +1,4 @@
-import axios from "./axios.js";
+import axios from "../../services/apiClient.js";
 import toast from "react-hot-toast";
 
 export const getRequest = async ({ url, params = {} }) => {
