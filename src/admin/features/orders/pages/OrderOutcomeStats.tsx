@@ -147,11 +147,11 @@ export default function OrderOutcomeStats({ selectedShopId }) {
         </Grid>
       </Grid>
 
-      {Number(totals.receivedButZeroQtyCases || 0) > 0 && (
-        <Alert severity="warning" sx={{ mb: 1.5 }}>
-          Có {number(totals.receivedButZeroQtyCases)} phiếu đang ở trạng thái đã nhận hàng nhưng số lượng nhận trên từng sản phẩm vẫn bằng 0. Cần kiểm tra và xác nhận lại trong mục Hàng hoàn; thống kê không tự suy đoán số lượng đã nhận.
+      {Number(totals.receivedPendingInspectionCases || 0) > 0 && (
+        <Alert severity="info" sx={{ mb: 1.5 }}>
+          Có {number(totals.receivedButZeroQtyCases)} phiếu đã xác nhận nhận kiện nhưng chưa kiểm đếm số lượng thực nhận. Vào mục Hàng hoàn → Kiểm tra để nhập số lượng thực nhận và phân loại hàng tốt/hỏng. Số lượng đã nhận thực tế chỉ được tính sau bước kiểm tra.
           <Box component="ul" sx={{ mt: 0.5, mb: 0, pl: 2 }}>
-            {(data.receivedButZeroQtyDetails || []).map((row) => (
+            {(data.receivedPendingInspectionDetails || []).map((row) => (
               <li key={row.returnSn}>
                 Phiếu {row.returnSn} · Đơn {row.orderSn} · Yêu cầu {number(row.requestedQty)} · Shopee: {row.shopeeReturnStatus || "Không rõ"}
               </li>
