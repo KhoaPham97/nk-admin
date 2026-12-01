@@ -10,7 +10,7 @@ import {
   DialogActions,
   Typography,
 } from "@mui/material";
-import axios from "axios";
+import axios from "../../services/apiClient.js";
 import { BASE_URL } from "../../api";
 
 const API_URL = `${BASE_URL}/customers/recalculate-debt`;
