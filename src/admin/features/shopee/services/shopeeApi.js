@@ -229,6 +229,11 @@ export const shopeeApi = {
 
   getOrders: (params = {}) => get("/orders", withShopId(params)),
 
+  // Đồng bộ RawData lịch sử đơn Shopee (mỗi lần gọi xử lý một trang 50 đơn).
+  getRawDataBackfillStatus: (params = {}) => get("/rawdata-backfill/status", withShopId(params)),
+  startRawDataBackfill: (data = {}) => post("/rawdata-backfill/start", data),
+  runRawDataBackfillPage: (data = {}) => post("/rawdata-backfill/run", data),
+
   getOrderDetail: (orderSn, params = {}) =>
     get(`/orders/${encode(orderSn)}`, params),
 
