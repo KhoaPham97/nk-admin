@@ -34,7 +34,6 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import MoveToInboxIcon from "@mui/icons-material/MoveToInbox";
 import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
-import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 import { useLocation, useNavigate } from "react-router-dom";
 import PriceChangeIcon from "@mui/icons-material/PriceChange";
 import { PackageSearch, Barcode } from "lucide-react";
