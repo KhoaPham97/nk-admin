@@ -24,7 +24,7 @@ export default function OrderOutcomeStats() {
   const [fromDate, setFromDate] = useState(toInput(firstDay));
   const [toDate, setToDate] = useState(toInput(today));
   const [data, setData] = useState({
-    totals: {}, buyerStats: [], productStats: [], cancellationRate: 0, returnRate: 0,
+    totals: {}, provinceStats: [], buyerStats: [], productStats: [], cancellationRate: 0, returnRate: 0,
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -72,29 +72,29 @@ export default function OrderOutcomeStats() {
     </Stack>
   );
 
-  const BuyerCard = ({ row, index }) => (
+  const ProvinceCard = ({ row, index }) => (
     <Box sx={{ p: 1.5, border: "1px solid #e8edf4", borderRadius: 2, bgcolor: "#fff" }}>
-      <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography fontWeight={800} color="#172033" sx={{ overflowWrap: "anywhere" }}>
-            {index + 1}. {row.buyerUsername || "Không xác định"}
-          </Typography>
-          {row.buyerUserId && <Typography variant="caption" color="text.secondary">User ID: {row.buyerUserId}</Typography>}
-        </Box>
-        <Chip size="small" color={row.returnRate >= 20 || row.cancellationRate >= 20 ? "error" : "default"}
-          label={`Hủy + trả ${percent(row.cancellationRate + row.returnRate)}`} />
+      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+        <Typography fontWeight={800} color="#172033" sx={{ overflowWrap: "anywhere" }}>
+          {index + 1}. {row.province || "Không xác định"}
+        </Typography>
+        <Chip size="small" color={row.outcomeRate >= 20 ? "error" : row.outcomeRate > 0 ? "warning" : "default"}
+          label={`Hủy + trả ${percent(row.outcomeRate)}`} />
       </Stack>
       <Grid container spacing={1} sx={{ mt: .5 }}>
-        <Grid item xs={4}><Typography variant="caption" color="text.secondary">Tổng đơn</Typography><Typography fontWeight={700}>{number(row.totalOrders)}</Typography></Grid>
-        <Grid item xs={4}><Typography variant="caption" color="text.secondary">Đơn hủy</Typography><Typography fontWeight={700}>{number(row.cancelledOrders)} · {percent(row.cancellationRate)}</Typography></Grid>
-        <Grid item xs={4}><Typography variant="caption" color="text.secondary">Đơn trả</Typography><Typography fontWeight={700}>{number(row.returnedOrders)} · {percent(row.returnRate)}</Typography></Grid>
+        <Grid item xs={4}>
+          <Typography variant="caption" color="text.secondary">Tổng đơn</Typography>
+          <Typography fontWeight={700}>{number(row.totalOrders)}</Typography>
+        </Grid>
+        <Grid item xs={4}>
+          <Typography variant="caption" color="text.secondary">Đơn hủy</Typography>
+          <Typography fontWeight={700}>{number(row.cancelledOrders)} · {percent(row.cancellationRate)}</Typography>
+        </Grid>
+        <Grid item xs={4}>
+          <Typography variant="caption" color="text.secondary">Đơn trả</Typography>
+          <Typography fontWeight={700}>{number(row.returnedOrders)} · {percent(row.returnRate)}</Typography>
+        </Grid>
       </Grid>
-      {!!row.orderSns?.length && (
-        <Box sx={{ mt: 1 }}>
-          <Typography variant="caption" color="text.secondary">Mã đơn Shopee: </Typography>
-          <Typography variant="caption" sx={{ overflowWrap: "anywhere" }}>{row.orderSns.join(", ")}</Typography>
-        </Box>
-      )}
     </Box>
   );
 
@@ -130,7 +130,7 @@ export default function OrderOutcomeStats() {
         <Box>
           <Typography variant="h5" fontWeight={800} color="#172033">Thống kê hủy & trả hàng</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>
-            Chỉ thống kê đơn Shopee · Theo dõi khách hàng và sản phẩm có tỷ lệ hủy/hoàn cao
+            Chỉ thống kê đơn Shopee · Phân tích số đơn hủy và trả hàng theo tỉnh/thành
           </Typography>
         </Box>
         <Button startIcon={<Refresh />} variant="outlined" onClick={load} disabled={loading}>Làm mới</Button>
@@ -162,10 +162,10 @@ export default function OrderOutcomeStats() {
         <Grid item xs={12} lg={6}>
           <Card elevation={0} sx={{ border: "1px solid #e5eaf2", borderRadius: 3, height: "100%" }}>
             <CardContent sx={{ p: { xs: 1.5, md: 2.5 } }}>
-              <SectionTitle icon={<Person />} title="Khách hàng hủy / trả nhiều nhất" subtitle="Xếp theo tỷ lệ hủy và trả hàng trên tổng đơn của từng user" />
+              <SectionTitle icon={<Person />} title="Thống kê theo tỉnh/thành" subtitle="Xếp theo số đơn Shopee; xem tổng đơn, đơn hủy, đơn trả và tỷ lệ từng loại" />
               <Stack spacing={1}>
-                {(data.buyerStats || []).slice(0, 10).map((row, index) => <BuyerCard key={row.key || row.buyerUserId || row.buyerUsername || index} row={row} index={index} />)}
-                {!loading && !data.buyerStats?.length && <Typography color="text.secondary" textAlign="center" py={4}>Chưa có dữ liệu khách hàng.</Typography>}
+                {(data.provinceStats || []).map((row, index) => <ProvinceCard key={row.province || index} row={row} index={index} />)}
+                {!loading && !data.provinceStats?.length && <Typography color="text.secondary" textAlign="center" py={4}>Chưa có dữ liệu tỉnh/thành. Kiểm tra thông tin địa chỉ đã được Shopee trả về khi đồng bộ đơn.</Typography>}
               </Stack>
             </CardContent>
           </Card>
@@ -184,7 +184,7 @@ export default function OrderOutcomeStats() {
       </Grid>
 
       <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1.5 }}>
-        Lưu ý: Thống kê khách hàng dùng buyerUserId / buyerUsername; đơn không có thông tin định danh được gom vào nhóm Không xác định. Số lượng hoàn sản phẩm ưu tiên số lượng Shopee đã ghi nhận nhận hàng hoàn (receivedQty), đối chiếu số liệu returnedQty đã ghi nhận trên đơn khi cần.
+        Lưu ý: Tỉnh/thành lấy từ recipientProvince đã lưu trên đơn Shopee; đơn thiếu trường tỉnh/thành được gom vào nhóm Không xác định. Số lượng hoàn sản phẩm ưu tiên số lượng Shopee đã ghi nhận nhận hàng hoàn (receivedQty), đối chiếu số liệu returnedQty đã ghi nhận trên đơn khi cần.
       </Typography>
     </Box>
   );
