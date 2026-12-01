@@ -1,7 +1,7 @@
 import { FC, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import axios from "axios";
+import axios from "../../../services/apiClient.js";
 import { useAppDispatch } from "../../../redux/hooks";
 
 import {
