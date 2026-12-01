@@ -1,30 +1,56 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import {
-  Alert, Box, Button, Card, CardContent, Chip, CircularProgress,
-  Grid, Stack, TextField, Typography
+  Alert, Box, Button, Card, CardContent, Grid, Stack, TextField, Typography
 } from "@mui/material";
-import { Refresh, TrendingDown, Replay, ReceiptLong, Person, Inventory2 } from "@mui/icons-material";
+import { Refresh } from "@mui/icons-material";
+import {
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  Tooltip, Legend
+} from "recharts";
 import { BASE_URL } from "../../../../api";
 
 const API_URL = `${BASE_URL}/admin/order-outcomes`;
 const getToken = () => localStorage.getItem("adminToken") || localStorage.getItem("accessToken") || "";
 const number = (value) => new Intl.NumberFormat("vi-VN").format(Number(value) || 0);
-const percent = (value) => `${(Number(value) || 0).toFixed(2)}%`;
+const percent = (value) => `${(Number(value) || 0).toFixed(1)}%`;
+
+const toInput = (date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+};
+
+const StatCard = ({ label, value, sub, accent }) => (
+  <Card elevation={0} sx={{ border: "1px solid #e5eaf2", borderRadius: 2.5, height: "100%" }}>
+    <CardContent sx={{ p: "14px !important" }}>
+      <Typography color="text.secondary" fontSize={12} fontWeight={600}>{label}</Typography>
+      <Typography fontSize={{ xs: 23, sm: 27 }} fontWeight={800} color={accent || "#172033"} sx={{ mt: .4 }}>
+        {value}
+      </Typography>
+      <Typography color="text.secondary" fontSize={11}>{sub}</Typography>
+    </CardContent>
+  </Card>
+);
+
+const ChartCard = ({ title, subtitle, children }) => (
+  <Card elevation={0} sx={{ border: "1px solid #e5eaf2", borderRadius: 2.5, height: "100%" }}>
+    <CardContent sx={{ p: { xs: 1.5, sm: 2 } }}>
+      <Typography fontWeight={800} fontSize={15} color="#172033">{title}</Typography>
+      <Typography color="text.secondary" fontSize={11} sx={{ mb: 1.5 }}>{subtitle}</Typography>
+      {children}
+    </CardContent>
+  </Card>
+);
 
 export default function OrderOutcomeStats() {
   const today = new Date();
   const firstDay = new Date(today.getFullYear(), 0, 1);
-  const toInput = (date) => {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const d = String(date.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  };
   const [fromDate, setFromDate] = useState(toInput(firstDay));
   const [toDate, setToDate] = useState(toInput(today));
   const [data, setData] = useState({
-    totals: {}, provinceStats: [], buyerStats: [], productStats: [], cancellationRate: 0, returnRate: 0,
+    totals: {}, provinceStats: [], productStats: [], cancellationRate: 0, returnRate: 0,
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -38,7 +64,7 @@ export default function OrderOutcomeStats() {
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       setData(response.data?.data || {
-        totals: {}, buyerStats: [], productStats: [], cancellationRate: 0, returnRate: 0,
+        totals: {}, provinceStats: [], productStats: [], cancellationRate: 0, returnRate: 0,
       });
     } catch (err) {
       setError(err?.response?.data?.message || "Không thể tải thống kê hủy/trả hàng.");
@@ -49,143 +75,118 @@ export default function OrderOutcomeStats() {
 
   useEffect(() => { load(); }, [load]);
 
-  const Summary = ({ title, value, detail, icon, color }) => (
-    <Card elevation={0} sx={{ height: "100%", border: "1px solid #e5eaf2", borderRadius: 3 }}>
-      <CardContent sx={{ p: 2 }}>
-        <Stack direction="row" alignItems="center" justifyContent="space-between">
-          <Typography color="text.secondary" fontSize={13} fontWeight={600}>{title}</Typography>
-          <Box sx={{ color, bgcolor: `${color}14`, borderRadius: 2, p: 1 }}>{icon}</Box>
-        </Stack>
-        <Typography variant="h4" fontWeight={800} sx={{ mt: 1, color: "#172033" }}>{value}</Typography>
-        <Typography color="text.secondary" fontSize={12} sx={{ mt: .5 }}>{detail}</Typography>
-      </CardContent>
-    </Card>
-  );
+  const provinceChart = useMemo(() => (data.provinceStats || [])
+    .map((row) => ({
+      name: row.province || "Không xác định",
+      cancelled: Number(row.cancelledOrders) || 0,
+      returned: Number(row.returnedOrders) || 0,
+      rate: Number(row.outcomeRate) || 0,
+      total: Number(row.totalOrders) || 0,
+    }))
+    .sort((a, b) => (b.cancelled + b.returned) - (a.cancelled + a.returned))
+    .slice(0, 10), [data.provinceStats]);
 
-  const SectionTitle = ({ icon, title, subtitle }) => (
-    <Stack direction="row" spacing={1.2} alignItems="center" sx={{ mb: 1.8 }}>
-      <Box sx={{ display: "grid", placeItems: "center", width: 38, height: 38, borderRadius: 2, bgcolor: "#eaf1ff", color: "#2563eb" }}>{icon}</Box>
-      <Box>
-        <Typography fontWeight={800} color="#172033">{title}</Typography>
-        <Typography variant="caption" color="text.secondary">{subtitle}</Typography>
-      </Box>
-    </Stack>
-  );
+  const productChart = useMemo(() => (data.productStats || [])
+    .map((row) => ({
+      name: row.productName || "Sản phẩm chưa có tên",
+      returnedQty: Number(row.returnedQty) || 0,
+      returnRate: Number(row.returnRate) || 0,
+      soldQty: Number(row.soldQty) || 0,
+    }))
+    .sort((a, b) => b.returnedQty - a.returnedQty)
+    .slice(0, 10), [data.productStats]);
 
-  const ProvinceCard = ({ row, index }) => (
-    <Box sx={{ p: 1.5, border: "1px solid #e8edf4", borderRadius: 2, bgcolor: "#fff" }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-        <Typography fontWeight={800} color="#172033" sx={{ overflowWrap: "anywhere" }}>
-          {index + 1}. {row.province || "Không xác định"}
-        </Typography>
-        <Chip size="small" color={row.outcomeRate >= 20 ? "error" : row.outcomeRate > 0 ? "warning" : "default"}
-          label={`Hủy + trả ${percent(row.outcomeRate)}`} />
-      </Stack>
-      <Grid container spacing={1} sx={{ mt: .5 }}>
-        <Grid item xs={4}>
-          <Typography variant="caption" color="text.secondary">Tổng đơn</Typography>
-          <Typography fontWeight={700}>{number(row.totalOrders)}</Typography>
-        </Grid>
-        <Grid item xs={4}>
-          <Typography variant="caption" color="text.secondary">Đơn hủy</Typography>
-          <Typography fontWeight={700}>{number(row.cancelledOrders)} · {percent(row.cancellationRate)}</Typography>
-        </Grid>
-        <Grid item xs={4}>
-          <Typography variant="caption" color="text.secondary">Đơn trả</Typography>
-          <Typography fontWeight={700}>{number(row.returnedOrders)} · {percent(row.returnRate)}</Typography>
-        </Grid>
-      </Grid>
-    </Box>
-  );
-
-  const ProductCard = ({ row, index }) => (
-    <Box sx={{ p: 1.5, border: "1px solid #e8edf4", borderRadius: 2, bgcolor: "#fff" }}>
-      <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography fontWeight={800} color="#172033" sx={{ overflowWrap: "anywhere" }}>
-            {index + 1}. {row.productName || "Sản phẩm chưa có tên"}
-          </Typography>
-          {(row.modelName || row.itemSku) && <Typography variant="caption" color="text.secondary">{[row.modelName, row.itemSku].filter(Boolean).join(" · ")}</Typography>}
-        </Box>
-        <Chip size="small" color={row.returnRate >= 10 ? "error" : row.returnRate > 0 ? "warning" : "default"}
-          label={percent(row.returnRate)} />
-      </Stack>
-      <Grid container spacing={1} sx={{ mt: .5 }}>
-        <Grid item xs={4}><Typography variant="caption" color="text.secondary">Đã bán</Typography><Typography fontWeight={700}>{number(row.soldQty)}</Typography></Grid>
-        <Grid item xs={4}><Typography variant="caption" color="text.secondary">SL hoàn</Typography><Typography fontWeight={700}>{number(row.returnedQty)}</Typography></Grid>
-        <Grid item xs={4}><Typography variant="caption" color="text.secondary">Đơn có hoàn</Typography><Typography fontWeight={700}>{number(row.returnedOrderCount)}</Typography></Grid>
-      </Grid>
-      {!!row.orderSns?.length && (
-        <Box sx={{ mt: 1 }}>
-          <Typography variant="caption" color="text.secondary">Mã đơn liên quan: </Typography>
-          <Typography variant="caption" sx={{ overflowWrap: "anywhere" }}>{row.orderSns.join(", ")}</Typography>
-        </Box>
-      )}
-    </Box>
-  );
+  const totals = data.totals || {};
 
   return (
-    <Box sx={{ p: { xs: 1.5, md: 3 }, bgcolor: "#f6f8fc", minHeight: "100%" }}>
-      <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={1.5} sx={{ mb: 2.5 }}>
+    <Box sx={{ p: { xs: 1.25, sm: 2.25 }, bgcolor: "#f6f8fc", minHeight: "100%" }}>
+      <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} spacing={1} sx={{ mb: 1.5 }}>
         <Box>
-          <Typography variant="h5" fontWeight={800} color="#172033">Thống kê hủy & trả hàng</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: .5 }}>
-            Chỉ thống kê đơn Shopee · Phân tích số đơn hủy và trả hàng theo tỉnh/thành
-          </Typography>
+          <Typography variant="h6" fontWeight={800} color="#172033">Thống kê hủy & trả hàng</Typography>
+          <Typography color="text.secondary" fontSize={12}>Đơn Shopee · Theo tỉnh/thành và sản phẩm</Typography>
         </Box>
-        <Button startIcon={<Refresh />} variant="outlined" onClick={load} disabled={loading}>Làm mới</Button>
+        <Button size="small" startIcon={<Refresh />} variant="outlined" onClick={load} disabled={loading}>Làm mới</Button>
       </Stack>
 
-      <Card elevation={0} sx={{ border: "1px solid #e5eaf2", borderRadius: 3, mb: 2.5 }}>
-        <CardContent>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }}>
+      <Card elevation={0} sx={{ border: "1px solid #e5eaf2", borderRadius: 2.5, mb: 1.5 }}>
+        <CardContent sx={{ p: "12px !important" }}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
             <TextField size="small" label="Từ ngày" type="date" value={fromDate}
               onChange={(e) => setFromDate(e.target.value)} InputLabelProps={{ shrink: true }} fullWidth />
             <TextField size="small" label="Đến ngày" type="date" value={toDate}
               onChange={(e) => setToDate(e.target.value)} InputLabelProps={{ shrink: true }} fullWidth />
-            <Button variant="contained" onClick={load} disabled={loading} sx={{ minWidth: 110 }}>Áp dụng</Button>
+            <Button size="medium" variant="contained" onClick={load} disabled={loading} sx={{ minWidth: 100 }}>Áp dụng</Button>
           </Stack>
         </CardContent>
       </Card>
 
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      {loading && <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}><CircularProgress size={28} /></Box>}
+      {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
 
-      <Grid container spacing={2} sx={{ mb: 2.5 }}>
-        <Grid item xs={6} md={3}><Summary title="Tổng đơn Shopee" value={number(data.totals.totalOrders)} detail="Trong khoảng thời gian lọc" icon={<ReceiptLong />} color="#2563eb" /></Grid>
-        <Grid item xs={6} md={3}><Summary title="Đơn hủy" value={number(data.totals.cancelledOrders)} detail={`Tỷ lệ ${percent(data.cancellationRate)}`} icon={<TrendingDown />} color="#dc6b35" /></Grid>
-        <Grid item xs={6} md={3}><Summary title="Đơn trả hàng" value={number(data.totals.returnedOrders)} detail={`Tỷ lệ ${percent(data.returnRate)}`} icon={<Replay />} color="#7c3aed" /></Grid>
-        <Grid item xs={6} md={3}><Summary title="Số lượng sản phẩm hoàn" value={number(data.totals.returnedQty)} detail={`Đã bán ${number(data.totals.soldQty)} sản phẩm`} icon={<Inventory2 />} color="#0f9b76" /></Grid>
-      </Grid>
-
-      <Grid container spacing={2}>
-        <Grid item xs={12} lg={6}>
-          <Card elevation={0} sx={{ border: "1px solid #e5eaf2", borderRadius: 3, height: "100%" }}>
-            <CardContent sx={{ p: { xs: 1.5, md: 2.5 } }}>
-              <SectionTitle icon={<Person />} title="Thống kê theo tỉnh/thành" subtitle="Xếp theo số đơn Shopee; xem tổng đơn, đơn hủy, đơn trả và tỷ lệ từng loại" />
-              <Stack spacing={1}>
-                {(data.provinceStats || []).map((row, index) => <ProvinceCard key={row.province || index} row={row} index={index} />)}
-                {!loading && !data.provinceStats?.length && <Typography color="text.secondary" textAlign="center" py={4}>Chưa có dữ liệu tỉnh/thành. Kiểm tra thông tin địa chỉ đã được Shopee trả về khi đồng bộ đơn.</Typography>}
-              </Stack>
-            </CardContent>
-          </Card>
+      <Grid container spacing={1.25} sx={{ mb: 1.5 }}>
+        <Grid item xs={6} md={3}>
+          <StatCard label="Tổng đơn" value={number(totals.totalOrders)} sub="Trong thời gian lọc" />
         </Grid>
-        <Grid item xs={12} lg={6}>
-          <Card elevation={0} sx={{ border: "1px solid #e5eaf2", borderRadius: 3, height: "100%" }}>
-            <CardContent sx={{ p: { xs: 1.5, md: 2.5 } }}>
-              <SectionTitle icon={<Inventory2 />} title="Sản phẩm có tỷ lệ hoàn cao nhất" subtitle="Tỷ lệ hoàn = số lượng nhận hoàn / số lượng bán × 100%" />
-              <Stack spacing={1}>
-                {(data.productStats || []).slice(0, 10).map((row, index) => <ProductCard key={row.key || row.itemId || index} row={row} index={index} />)}
-                {!loading && !data.productStats?.length && <Typography color="text.secondary" textAlign="center" py={4}>Chưa có dữ liệu sản phẩm.</Typography>}
-              </Stack>
-            </CardContent>
-          </Card>
+        <Grid item xs={6} md={3}>
+          <StatCard label="Đơn hủy" value={number(totals.cancelledOrders)} sub={`Tỷ lệ ${percent(data.cancellationRate)}`} accent="#d45b35" />
+        </Grid>
+        <Grid item xs={6} md={3}>
+          <StatCard label="Đơn trả hàng" value={number(totals.returnedOrders)} sub={`Tỷ lệ ${percent(data.returnRate)}`} accent="#7651c9" />
+        </Grid>
+        <Grid item xs={6} md={3}>
+          <StatCard label="Sản phẩm hoàn" value={number(totals.returnedQty)} sub={`Đã bán ${number(totals.soldQty)} sản phẩm`} accent="#13866c" />
         </Grid>
       </Grid>
 
-      <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1.5 }}>
-        Lưu ý: Tỉnh/thành lấy từ recipientProvince đã lưu trên đơn Shopee; đơn thiếu trường tỉnh/thành được gom vào nhóm Không xác định. Số lượng hoàn sản phẩm ưu tiên số lượng Shopee đã ghi nhận nhận hàng hoàn (receivedQty), đối chiếu số liệu returnedQty đã ghi nhận trên đơn khi cần.
-      </Typography>
+      {loading && <Typography color="text.secondary" fontSize={12} sx={{ mb: 1 }}>Đang cập nhật dữ liệu...</Typography>}
+
+      <Grid container spacing={1.5}>
+        <Grid item xs={12} lg={6}>
+          <ChartCard title="Hủy & trả hàng theo tỉnh/thành" subtitle="10 tỉnh/thành có số đơn hủy và trả nhiều nhất">
+            {provinceChart.length ? (
+              <Box sx={{ width: "100%", height: Math.max(280, provinceChart.length * 38) }}>
+                <ResponsiveContainer>
+                  <BarChart data={provinceChart} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                    <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
+                    <YAxis type="category" dataKey="name" width={112} tick={{ fontSize: 10 }} />
+                    <Tooltip formatter={(value, name) => [number(value), name === "cancelled" ? "Đơn hủy" : "Đơn trả"]} />
+                    <Legend formatter={(value) => value === "cancelled" ? "Đơn hủy" : "Đơn trả"} wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="cancelled" name="cancelled" stackId="outcome" fill="#e2764b" radius={[0, 3, 3, 0]} />
+                    <Bar dataKey="returned" name="returned" stackId="outcome" fill="#8064c8" radius={[0, 3, 3, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </Box>
+            ) : (
+              <Typography color="text.secondary" textAlign="center" py={6} fontSize={13}>Chưa có dữ liệu tỉnh/thành.</Typography>
+            )}
+            {provinceChart.length > 0 && (
+              <Typography color="text.secondary" fontSize={10} sx={{ mt: .5 }}>
+                Tỷ lệ hủy + trả được tính trên tổng đơn của từng tỉnh/thành.
+              </Typography>
+            )}
+          </ChartCard>
+        </Grid>
+
+        <Grid item xs={12} lg={6}>
+          <ChartCard title="Sản phẩm có số lượng hoàn cao" subtitle="10 sản phẩm có số lượng nhận hoàn nhiều nhất">
+            {productChart.length ? (
+              <Box sx={{ width: "100%", height: Math.max(280, productChart.length * 38) }}>
+                <ResponsiveContainer>
+                  <BarChart data={productChart} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                    <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
+                    <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 10 }} tickFormatter={(value) => value.length > 22 ? `${value.slice(0, 22)}…` : value} />
+                    <Tooltip formatter={(value) => [number(value), "Số lượng hoàn"]} labelFormatter={(label) => label} />
+                    <Bar dataKey="returnedQty" name="Số lượng hoàn" fill="#3987c9" radius={[0, 4, 4, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </Box>
+            ) : (
+              <Typography color="text.secondary" textAlign="center" py={6} fontSize={13}>Chưa có dữ liệu sản phẩm.</Typography>
+            )}
+          </ChartCard>
+        </Grid>
+      </Grid>
     </Box>
   );
 }
