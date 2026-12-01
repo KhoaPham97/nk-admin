@@ -23,7 +23,7 @@ type ProductOption = {
   thumbnail?: string; images?: string[]; [key: string]: any;
 };
 
-const MEDIA_API = API_ENDPOINTS.MEDIA;
+const MEDIA_API = typeof API_ENDPOINTS?.MEDIA === "string" ? API_ENDPOINTS.MEDIA : "";
 const getToken = () => localStorage.getItem("adminToken") || localStorage.getItem("accessToken") || "";
 const authConfig = () => ({ headers: { Authorization: "Bearer " + getToken() } });
 const panelSx = { border: "1px solid", borderColor: "divider", borderRadius: 3, boxShadow: "0 2px 12px rgba(15, 23, 42, 0.04)" };
@@ -76,11 +76,13 @@ const Images: React.FC = () => {
   const loadMedia = useCallback(async () => {
     try {
       setLoading(true); setError("");
+      if (!MEDIA_API) throw new Error("Thiếu cấu hình API thư viện hình ảnh (MEDIA).");
       const response = await axios.get(MEDIA_API, {
         ...authConfig(),
         params: { page, limit: 48, q: search.trim(), ...(folder !== "all" ? { folder } : {}) },
       });
-      setItems(response.data?.media || []);
+      const media = Array.isArray(response.data?.media) ? response.data.media : [];
+      setItems(media.filter((item: any) => item && typeof item === "object" && typeof item.url === "string" && item.url.trim()).map((item: any) => ({ ...item, _id: String(item._id || item.id || item.url), filename: String(item.filename || ""), originalName: String(item.originalName || item.filename || "Hình ảnh"), folder: String(item.folder || "general"), size: Number(item.size) || 0 })));
       setTotal(response.data?.pagination?.total || 0);
       setTotalPages(Math.max(1, response.data?.pagination?.totalPages || 1));
       setTotalSize(response.data?.stats?.totalSize || 0);
@@ -94,12 +96,12 @@ const Images: React.FC = () => {
       setProductsLoading(true);
       const first = await getRequest({ url: "/products", params: { type: "all", page: 1, limit: 100 } });
       if (first?.response || first?.isAxiosError) throw new Error(first?.response?.data?.message || "Không thể tải danh sách sản phẩm.");
-      const all: ProductOption[] = Array.isArray(first?.products) ? [...first.products] : [];
+      const all: ProductOption[] = Array.isArray(first?.products) ? first.products.filter((item: any) => item && typeof item === "object").map((item: any) => ({ ...item, _id: String(item._id || item.id || ""), title: String(item.title || item.name || "Sản phẩm") })).filter((item: ProductOption) => item._id) : [];
       const totalPages = Math.min(200, Number(first?.pagination?.totalPages) || 1);
       for (let current = 2; current <= totalPages; current++) {
         const response = await getRequest({ url: "/products", params: { type: "all", page: current, limit: 100 } });
         if (response?.response || response?.isAxiosError) throw new Error(response?.response?.data?.message || "Không thể tải trang sản phẩm.");
-        if (Array.isArray(response?.products)) all.push(...response.products);
+        if (Array.isArray(response?.products)) all.push(...response.products.filter((item: any) => item && typeof item === "object").map((item: any) => ({ ...item, _id: String(item._id || item.id || ""), title: String(item.title || item.name || "Sản phẩm") })).filter((item: ProductOption) => item._id));
       }
       setProducts(all);
     } catch (err: any) {
@@ -119,6 +121,7 @@ const Images: React.FC = () => {
     form.append("folder", uploadFolder);
     try {
       setUploading(true); setError(""); setNotice("");
+      if (!MEDIA_API) throw new Error("Thiếu cấu hình API thư viện hình ảnh (MEDIA).");
       const response = await axios.post(MEDIA_API + "/upload", form, {
         headers: { Authorization: "Bearer " + getToken() }, timeout: 180000,
       });
@@ -138,7 +141,8 @@ const Images: React.FC = () => {
     if (!window.confirm("Xóa ảnh này khỏi thư viện Cloudinary? Thao tác này không thể hoàn tác.")) return;
     try {
       setDeletingId(item._id); setError("");
-      await axios.delete(MEDIA_API + "/" + item._id, authConfig());
+      if (!MEDIA_API || !item?._id) throw new Error("Không xác định được API hoặc ID hình ảnh.");
+      await axios.delete(MEDIA_API + "/" + encodeURIComponent(item._id), authConfig());
       setNotice("Đã xóa ảnh khỏi Cloudinary."); await loadMedia();
     } catch (err: any) {
       setError(err?.response?.data?.message || err?.message || "Không thể xóa ảnh.");
@@ -147,7 +151,7 @@ const Images: React.FC = () => {
 
   const assignImage = async (item: MediaItem) => {
     const productId = assignments[item._id];
-    const product = products.find((entry) => entry._id === productId);
+    const product = products.find((entry) => entry && entry._id === productId);
     if (!product) { setError("Vui lòng chọn sản phẩm trước khi cập nhật ảnh."); return; }
     const target = targets[item._id] || "thumbnail";
     const updated: ProductOption = { ...product };
@@ -235,10 +239,10 @@ const Images: React.FC = () => {
                     options={filteredProducts}
                     value={chosen}
                     loading={productsLoading}
-                    getOptionLabel={(option) => `${option.title || "Sản phẩm"}${option.code ? " · " + option.code : ""}`}
-                    isOptionEqualToValue={(option, value) => option._id === value._id}
-                    onInputChange={(_, value) => setProductSearch(value)}
-                    onChange={(_, value) => setAssignments((current) => ({ ...current, [item._id]: value?._id || "" }))}
+                    getOptionLabel={(option) => option && typeof option === "object" ? `${String(option.title || "Sản phẩm")}${option.code ? " · " + String(option.code) : ""}` : ""}
+                    isOptionEqualToValue={(option, value) => Boolean(option && value && option._id && value._id && option._id === value._id)}
+                    onInputChange={(_, value) => setProductSearch(typeof value === "string" ? value : "")}
+                    onChange={(_, value) => setAssignments((current) => ({ ...current, [item._id]: value && value._id ? value._id : "" }))}
                     renderInput={(params) => <TextField {...params} placeholder={productsLoading ? "Đang tải sản phẩm..." : "Chọn sản phẩm"} />}
                     noOptionsText="Không tìm thấy sản phẩm"
                   />
