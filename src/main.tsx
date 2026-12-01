@@ -8,7 +8,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App.tsx";
 
 // Khởi tạo xác thực Axios toàn cục trước khi bất kỳ API nào được gọi.
-import "./admin/common/axios";
+import "./services/apiClient.js";
 
 import { store } from "./redux/store";
 
