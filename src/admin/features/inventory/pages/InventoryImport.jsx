@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import axios from "axios";
+import axios from "../../../../services/apiClient.js";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
