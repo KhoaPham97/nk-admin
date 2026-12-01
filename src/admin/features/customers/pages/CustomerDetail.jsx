@@ -21,7 +21,7 @@ import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import PaymentsIcon from "@mui/icons-material/Payments";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 
-import axios from "axios";
+import axios from "../../../../services/apiClient.js";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { API_ENDPOINTS } from "../../../../api";
