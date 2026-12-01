@@ -59,6 +59,9 @@ export const API_ENDPOINTS = {
   ANALYTICS_DASHBOARD: `${BASE_URL}/analytics/dashboard`,
   ANALYTICS_TRACK: `${BASE_URL}/analytics/track`,
 
+  // MEDIA LIBRARY
+  MEDIA: `${BASE_URL}/media`,
+
   // SETTINGS
   SETTINGS: `${BASE_URL}/settings`,
 
