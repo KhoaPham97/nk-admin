@@ -75,6 +75,24 @@ export default function TikTokManagement() {
     }
   }, [loadShops]);
 
+  const syncAllPages = async (syncFunction, label) => {
+    let pageToken = "";
+    let totalSaved = 0;
+    let pages = 0;
+    do {
+      const result = await syncFunction({ shopId, pageToken: pageToken || undefined, pageSize: 100 });
+      totalSaved += Number(result.saved || result.fetched || 0);
+      pageToken = result.nextPageToken || "";
+      pages += 1;
+      setNotice(`Đang đồng bộ ${label}: ${totalSaved.toLocaleString("vi-VN")} bản ghi (trang ${pages})…`);
+    } while (pageToken && pages < 50);
+    return {
+      message: pageToken
+        ? `Đã đồng bộ ${totalSaved.toLocaleString("vi-VN")} ${label}; còn dữ liệu ở trang tiếp theo, hãy chạy đồng bộ lại.`
+        : `Đã đồng bộ ${totalSaved.toLocaleString("vi-VN")} ${label}.`,
+    };
+  };
+
   const runAction = async (key, action) => {
     setBusy(key); setError(""); setNotice("");
     try {
@@ -152,10 +170,10 @@ export default function TikTokManagement() {
             <article><span>Đơn đã hủy</span><strong>{analytics?.cancelledOrders || 0}</strong><small>Trạng thái CANCELLED</small></article>
             <article><span>Doanh thu đơn hoàn tất</span><strong>{money(analytics?.revenue)}</strong><small>Chưa gồm đối soát phí sàn</small></article>
           </section>
-          <section className="tt-panel"><div className="tt-panel-title"><div><h2>Doanh thu theo tháng</h2><p>Năm {analytics?.year || new Date().getFullYear()} · tính từ đơn COMPLETED đã đồng bộ</p></div><button className="tt-button tt-secondary" onClick={() => runAction("orders", () => tiktokApi.syncOrders({ shopId }))} disabled={!!busy}><RefreshCw size={15}/> Đồng bộ đơn</button></div>
+          <section className="tt-panel"><div className="tt-panel-title"><div><h2>Doanh thu theo tháng</h2><p>Năm {analytics?.year || new Date().getFullYear()} · tính từ đơn COMPLETED đã đồng bộ</p></div><button className="tt-button tt-secondary" onClick={() => runAction("orders", () => syncAllPages(tiktokApi.syncOrders, "đơn hàng"))} disabled={!!busy}><RefreshCw size={15}/> Đồng bộ đơn</button></div>
             <div className="tt-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="month"/><YAxis tickFormatter={(value) => new Intl.NumberFormat("vi-VN", { notation: "compact" }).format(value)}/><Tooltip formatter={(value) => money(value)}/><Bar dataKey="revenue" name="Doanh thu" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div>
           </section>
-          <section className="tt-sync-actions"><button className="tt-button tt-secondary" onClick={() => runAction("products", () => tiktokApi.syncProducts({ shopId }))} disabled={!!busy}><Package size={16}/> Đồng bộ sản phẩm</button><button className="tt-button tt-secondary" onClick={() => runAction("returns", () => tiktokApi.syncReturns({ shopId }))} disabled={!!busy}><Truck size={16}/> Đồng bộ hàng hoàn</button><button className="tt-button tt-secondary" onClick={() => runAction("stock", () => tiktokApi.syncStock({ shopId }))} disabled={!!busy}><Activity size={16}/> Đồng bộ tồn kho đã ánh xạ</button></section>
+          <section className="tt-sync-actions"><button className="tt-button tt-secondary" onClick={() => runAction("products", () => syncAllPages(tiktokApi.syncProducts, "sản phẩm"))} disabled={!!busy}><Package size={16}/> Đồng bộ sản phẩm</button><button className="tt-button tt-secondary" onClick={() => runAction("returns", () => syncAllPages(tiktokApi.syncReturns, "yêu cầu hoàn"))} disabled={!!busy}><Truck size={16}/> Đồng bộ hàng hoàn</button><button className="tt-button tt-secondary" onClick={() => runAction("stock", () => tiktokApi.syncStock({ shopId }))} disabled={!!busy}><Activity size={16}/> Đồng bộ tồn kho đã ánh xạ</button></section>
         </>}
 
         {tab === "orders" && <section className="tt-panel"><div className="tt-panel-title"><div><h2>Đơn hàng TikTok Shop</h2><p>{orders.length} đơn trong dữ liệu đã đồng bộ</p></div><button className="tt-button tt-primary" onClick={() => runAction("orders", () => tiktokApi.syncOrders({ shopId }))} disabled={!!busy}><RefreshCw size={15}/> Đồng bộ đơn hàng</button></div>
