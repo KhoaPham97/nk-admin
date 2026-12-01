@@ -496,6 +496,7 @@ export default function ShopeeOrders() {
         {rawBackfill && <div style={{ marginTop: 10, fontSize: 13 }}>
           <div>Trạng thái: <strong>{rawBackfill.status === "completed" ? "Hoàn tất" : rawBackfill.status === "running" ? "Đang chạy / có thể tiếp tục" : rawBackfill.status}</strong></div>
           <div>Đã quét: {Number(rawBackfill.scannedOrders || 0).toLocaleString("vi-VN")} đơn · Cập nhật: {Number(rawBackfill.updatedOrders || 0).toLocaleString("vi-VN")} · Tạo mới: {Number(rawBackfill.createdOrders || 0).toLocaleString("vi-VN")} · Thiếu chi tiết: {Number(rawBackfill.missingDetails || 0).toLocaleString("vi-VN")}</div>
+          <div>Trang đã xử lý: {Number(rawBackfill.totalPages || 0).toLocaleString("vi-VN")} · Giai đoạn: {rawBackfill.windowFrom ? new Date(rawBackfill.windowFrom * 1000).toLocaleDateString("vi-VN") : "—"} – {rawBackfill.windowTo ? new Date(rawBackfill.windowTo * 1000).toLocaleDateString("vi-VN") : "—"}</div>
           {rawBackfill.lastError && <div style={{ color: "#b91c1c" }}>Lỗi gần nhất: {rawBackfill.lastError}</div>}
         </div>}
       </div>
