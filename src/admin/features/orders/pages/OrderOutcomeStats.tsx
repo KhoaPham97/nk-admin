@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import {
-  Alert, Box, Button, Card, CardContent, Grid, Stack, TextField, Typography
+  Alert, Box, Button, Card, CardContent, Grid, Stack, TextField, Typography,
+  Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper
 } from "@mui/material";
 import { Refresh } from "@mui/icons-material";
 import {
@@ -141,8 +142,16 @@ export default function OrderOutcomeStats({ selectedShopId }) {
         <Grid item xs={6} md={3}>
           <StatCard label="SL yêu cầu trả" value={number(totals.returnedRequestedQty)} sub={`Đã nhận ${number(totals.returnedReceivedQty)} sản phẩm`} accent="#13866c" />
         </Grid>
+        <Grid item xs={6} md={3}>
+          <StatCard label="Giao thất bại" value={number(totals.deliveryFailedCases)} sub={`SL hàng liên quan: ${number(totals.deliveryFailedQty)}`} accent="#a66a24" />
+        </Grid>
       </Grid>
 
+      {Number(totals.receivedButZeroQtyCases || 0) > 0 && (
+        <Alert severity="warning" sx={{ mb: 1.5 }}>
+          Có {number(totals.receivedButZeroQtyCases)} phiếu đang ở trạng thái đã nhận hàng nhưng số lượng nhận trên từng sản phẩm vẫn bằng 0. Cần kiểm tra và xác nhận lại trong mục Hàng hoàn; thống kê không tự suy đoán số lượng đã nhận.
+        </Alert>
+      )}
       {loading && <Typography color="text.secondary" fontSize={12} sx={{ mb: 1 }}>Đang cập nhật dữ liệu...</Typography>}
 
       <Grid container spacing={1.5}>
@@ -195,6 +204,48 @@ export default function OrderOutcomeStats({ selectedShopId }) {
           </ChartCard>
         </Grid>
       </Grid>
+
+      <Card elevation={0} sx={{ border: "1px solid #e5eaf2", borderRadius: 2.5, mt: 1.5 }}>
+        <CardContent sx={{ p: { xs: 1, sm: 2 } }}>
+          <Typography fontWeight={800} fontSize={15} sx={{ mb: 1 }}>Chi tiết số lượng theo sản phẩm</Typography>
+          <TableContainer component={Paper} elevation={0} sx={{ maxHeight: 440 }}>
+            <Table size="small" stickyHeader>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Sản phẩm</TableCell>
+                  <TableCell align="right">Đã đặt</TableCell>
+                  <TableCell align="right">Bị hủy</TableCell>
+                  <TableCell align="right">Yêu cầu trả</TableCell>
+                  <TableCell align="right">Đã nhận</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {(data.productStats || []).slice().sort((a, b) =>
+                  (Number(b.cancelledQty || 0) + Number(b.returnedRequestedQty || 0)) -
+                  (Number(a.cancelledQty || 0) + Number(a.returnedRequestedQty || 0))
+                ).map((row) => (
+                  <TableRow key={row.key || row.itemId}>
+                    <TableCell sx={{ minWidth: 190 }}>
+                      <Typography fontSize={12} fontWeight={600}>{row.productName || "Sản phẩm chưa có tên"}</Typography>
+                      <Typography fontSize={10} color="text.secondary">{row.modelName || row.itemSku || row.itemId}</Typography>
+                    </TableCell>
+                    <TableCell align="right">{number(row.orderedQty)}</TableCell>
+                    <TableCell align="right">{number(row.cancelledQty)}</TableCell>
+                    <TableCell align="right">{number(row.returnedRequestedQty)}</TableCell>
+                    <TableCell align="right">{number(row.returnedReceivedQty)}</TableCell>
+                  </TableRow>
+                ))}
+                {!(data.productStats || []).length && (
+                  <TableRow><TableCell colSpan={5} align="center">Không có dữ liệu sản phẩm.</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          <Typography color="text.secondary" fontSize={10} sx={{ mt: 1 }}>
+            Đơn hủy được tính theo số lượng sản phẩm trong đơn có trạng thái CANCELLED. Hàng trả được tách thành số lượng yêu cầu trả và số lượng đã xác nhận nhận thực tế.
+          </Typography>
+        </CardContent>
+      </Card>
     </Box>
   );
 }
