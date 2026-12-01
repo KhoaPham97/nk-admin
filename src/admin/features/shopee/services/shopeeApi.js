@@ -393,6 +393,8 @@ export const shopeeApi = {
   // REVENUE & PROFIT MANAGEMENT
   // ---------------------------------------------------
 
+  getProductSalesAnalytics: (params = {}) => get("/analytics/products", withShopId(params)),
+
   getRevenueOverview: (params = {}) => get("/revenue/overview", params),
 
   getRevenueReport: (params = {}) => get("/revenue/report", withShopId(params)),
