@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import axios from "axios";
+import axios from "../services/apiClient.js";
 import html2canvas from "html2canvas";
 
 import {
