@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import axios from "../../../../services/apiClient.js";
 import {
   Alert, Box, Button, Card, CardContent, Grid, Stack, TextField, Typography,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper
