@@ -150,6 +150,13 @@ export default function OrderOutcomeStats({ selectedShopId }) {
       {Number(totals.receivedButZeroQtyCases || 0) > 0 && (
         <Alert severity="warning" sx={{ mb: 1.5 }}>
           Có {number(totals.receivedButZeroQtyCases)} phiếu đang ở trạng thái đã nhận hàng nhưng số lượng nhận trên từng sản phẩm vẫn bằng 0. Cần kiểm tra và xác nhận lại trong mục Hàng hoàn; thống kê không tự suy đoán số lượng đã nhận.
+          <Box component="ul" sx={{ mt: 0.5, mb: 0, pl: 2 }}>
+            {(data.receivedButZeroQtyDetails || []).map((row) => (
+              <li key={row.returnSn}>
+                Phiếu {row.returnSn} · Đơn {row.orderSn} · Yêu cầu {number(row.requestedQty)} · Shopee: {row.shopeeReturnStatus || "Không rõ"}
+              </li>
+            ))}
+          </Box>
         </Alert>
       )}
       {loading && <Typography color="text.secondary" fontSize={12} sx={{ mb: 1 }}>Đang cập nhật dữ liệu...</Typography>}
