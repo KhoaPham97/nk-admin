@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, BarChart3, Link2, Package, RefreshCw, ShoppingCart, Store, Truck, Unplug } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { tiktokApi } from "../services/tiktokApi";
-import "./tiktok-management.css";
+import "../styles/tiktok-management.css";
 
 const money = (value) => Number(value || 0).toLocaleString("vi-VN") + " ₫";
 const getError = (error) => error?.message || "Không thể tải dữ liệu TikTok Shop.";
