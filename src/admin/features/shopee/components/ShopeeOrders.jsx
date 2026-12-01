@@ -186,6 +186,46 @@ export default function ShopeeOrders() {
 
   loadOrdersRef.current = loadOrders;
 
+  // Load persisted backfill state for the selected shop.
+  useEffect(() => {
+    if (!shopId) { setRawBackfill(null); return; }
+    shopeeApi.getRawDataBackfillStatus({ shopId })
+      .then((result) => setRawBackfill(result?.progress || result?.data?.progress || null))
+      .catch((err) => console.warn("Load RawData backfill status:", err));
+  }, [shopId]);
+
+  const handleRawDataBackfill = async () => {
+    if (!shopId) { setError("Vui lòng chọn gian hàng Shopee trước."); return; }
+    setRawBackfillBusy(true);
+    setError("");
+    try {
+      let progress = rawBackfill;
+      if (!progress || progress.status === "completed") {
+        const started = await shopeeApi.startRawDataBackfill({
+          shopId,
+          fromDate: rawFromDate,
+          toDate: rawToDate,
+        });
+        progress = started?.progress || started?.data?.progress;
+        setRawBackfill(progress);
+      }
+      while (progress?.status === "running") {
+        const result = await shopeeApi.runRawDataBackfillPage({ shopId });
+        progress = result?.progress || result?.data?.progress;
+        setRawBackfill(progress);
+        if (result?.done || result?.data?.done) break;
+      }
+    } catch (err) {
+      setError(err.message || "Đồng bộ RawData lịch sử thất bại.");
+      try {
+        const latest = await shopeeApi.getRawDataBackfillStatus({ shopId });
+        setRawBackfill(latest?.progress || latest?.data?.progress || null);
+      } catch {}
+    } finally {
+      setRawBackfillBusy(false);
+    }
+  };
+
   // =====================================================
   // INITIAL LOAD
   // =====================================================
