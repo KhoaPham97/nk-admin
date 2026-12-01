@@ -14,7 +14,7 @@ const percent = (value) => `${(Number(value) || 0).toFixed(2)}%`;
 
 export default function OrderOutcomeStats() {
   const today = new Date();
-  const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+  const firstDay = new Date(today.getFullYear(), 0, 1);
   const toInput = (date) => {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, "0");
