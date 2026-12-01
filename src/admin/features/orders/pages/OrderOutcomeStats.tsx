@@ -44,7 +44,7 @@ const ChartCard = ({ title, subtitle, children }) => (
   </Card>
 );
 
-export default function OrderOutcomeStats() {
+export default function OrderOutcomeStats({ selectedShopId }) {
   const today = new Date();
   const firstDay = new Date(today.getFullYear(), 0, 1);
   const [fromDate, setFromDate] = useState(toInput(firstDay));
@@ -60,7 +60,7 @@ export default function OrderOutcomeStats() {
     setError("");
     try {
       const response = await axios.get(API_URL, {
-        params: { fromDate, toDate },
+        params: { fromDate, toDate, shopId: selectedShopId },
         headers: { Authorization: `Bearer ${getToken()}` },
       });
       setData(response.data?.data || {
@@ -71,9 +71,9 @@ export default function OrderOutcomeStats() {
     } finally {
       setLoading(false);
     }
-  }, [fromDate, toDate]);
+  }, [fromDate, toDate, selectedShopId]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (selectedShopId) load(); }, [load, selectedShopId]);
 
   const provinceChart = useMemo(() => (data.provinceStats || [])
     .map((row) => ({
@@ -89,11 +89,13 @@ export default function OrderOutcomeStats() {
   const productChart = useMemo(() => (data.productStats || [])
     .map((row) => ({
       name: row.productName || "Sản phẩm chưa có tên",
-      returnedQty: Number(row.returnedQty) || 0,
+      cancelledQty: Number(row.cancelledQty) || 0,
+      returnedRequestedQty: Number(row.returnedRequestedQty) || 0,
+      returnedReceivedQty: Number(row.returnedReceivedQty) || 0,
       returnRate: Number(row.returnRate) || 0,
-      soldQty: Number(row.soldQty) || 0,
+      netSoldQty: Number(row.netSoldQty) || 0,
     }))
-    .sort((a, b) => b.returnedQty - a.returnedQty)
+    .sort((a, b) => (b.cancelledQty + b.returnedRequestedQty) - (a.cancelledQty + a.returnedRequestedQty))
     .slice(0, 10), [data.productStats]);
 
   const totals = data.totals || {};
@@ -103,7 +105,7 @@ export default function OrderOutcomeStats() {
       <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} spacing={1} sx={{ mb: 1.5 }}>
         <Box>
           <Typography variant="h6" fontWeight={800} color="#172033">Thống kê hủy & trả hàng</Typography>
-          <Typography color="text.secondary" fontSize={12}>Đơn Shopee · Theo tỉnh/thành và sản phẩm</Typography>
+          <Typography color="text.secondary" fontSize={12}>Dữ liệu riêng của gian hàng đang chọn · Phân biệt số đơn và số lượng sản phẩm</Typography>
         </Box>
         <Button size="small" startIcon={<Refresh />} variant="outlined" onClick={load} disabled={loading}>Làm mới</Button>
       </Stack>
@@ -120,6 +122,7 @@ export default function OrderOutcomeStats() {
         </CardContent>
       </Card>
 
+      {!selectedShopId && <Alert severity="info" sx={{ mb: 1.5 }}>Vui lòng chọn gian hàng Shopee.</Alert>}
       {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
 
       <Grid container spacing={1.25} sx={{ mb: 1.5 }}>
@@ -133,7 +136,10 @@ export default function OrderOutcomeStats() {
           <StatCard label="Đơn trả hàng" value={number(totals.returnedOrders)} sub={`Tỷ lệ ${percent(data.returnRate)}`} accent="#7651c9" />
         </Grid>
         <Grid item xs={6} md={3}>
-          <StatCard label="Sản phẩm hoàn" value={number(totals.returnedQty)} sub={`Đã bán ${number(totals.soldQty)} sản phẩm`} accent="#13866c" />
+          <StatCard label="SL sản phẩm bị hủy" value={number(totals.cancelledQty)} sub={`Đặt ${number(totals.orderedQty)} sản phẩm`} accent="#d45b35" />
+        </Grid>
+        <Grid item xs={6} md={3}>
+          <StatCard label="SL yêu cầu trả" value={number(totals.returnedRequestedQty)} sub={`Đã nhận ${number(totals.returnedReceivedQty)} sản phẩm`} accent="#13866c" />
         </Grid>
       </Grid>
 
@@ -176,8 +182,10 @@ export default function OrderOutcomeStats() {
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                     <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
                     <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 10 }} tickFormatter={(value) => value.length > 22 ? `${value.slice(0, 22)}…` : value} />
-                    <Tooltip formatter={(value) => [number(value), "Số lượng hoàn"]} labelFormatter={(label) => label} />
-                    <Bar dataKey="returnedQty" name="Số lượng hoàn" fill="#3987c9" radius={[0, 4, 4, 0]} />
+                    <Tooltip formatter={(value, name) => [number(value), name === "cancelledQty" ? "SL hủy" : "SL yêu cầu trả"]} labelFormatter={(label) => label} />
+                    <Legend formatter={(value) => value === "cancelledQty" ? "SL hủy" : "SL yêu cầu trả"} wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="cancelledQty" name="cancelledQty" fill="#e2764b" radius={[0, 3, 3, 0]} />
+                    <Bar dataKey="returnedRequestedQty" name="returnedRequestedQty" fill="#3987c9" radius={[0, 3, 3, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </Box>
