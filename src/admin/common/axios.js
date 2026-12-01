@@ -151,6 +151,25 @@ window.addEventListener("storage", (event) => {
 });
 
 // =====================================================
+// GLOBAL AXIOS INTERCEPTOR
+// Bao phủ cả các màn hình còn import trực tiếp từ "axios".
+const isAuthEndpoint = (url = "") =>
+  /\/(signin|signup|customers\/login)(\?|$)/i.test(String(url));
+
+Axios.interceptors.request.use(
+  (config) => {
+    const token = getToken();
+    config.headers = config.headers || {};
+
+    if (token && !isAuthEndpoint(config.url)) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  },
+  (error) => Promise.reject(error),
+);
+
 // REQUEST INTERCEPTOR
 // =====================================================
 
