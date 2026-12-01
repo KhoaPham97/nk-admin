@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
-import axios from "axios";
+import axios from "../../services/apiClient.js";
 
 import { API_ENDPOINTS } from "../../api";
 
