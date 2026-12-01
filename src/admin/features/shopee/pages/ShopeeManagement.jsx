@@ -18,7 +18,7 @@ import {
   Package,
   Printer,
   Activity,
-  ChartNoAxesCombined,
+  BarChart3,
 } from "lucide-react";
 
 import { shopeeApi } from "../services/shopeeApi";
