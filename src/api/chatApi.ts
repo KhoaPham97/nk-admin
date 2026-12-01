@@ -1,17 +1,12 @@
 // src/api/chatApi.ts
 
-import axios from "axios";
+import axios from "../services/apiClient.js";
 import { BASE_URL, DEFAUL_URL } from "../api";
 export const CHAT_API_URL = BASE_URL;
 
 export const CHAT_SOCKET_URL = DEFAUL_URL;
 
-const chatApi = axios.create({
-  baseURL: CHAT_API_URL,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+const chatApi = axios;
 
 export interface ProductContext {
   productId?: string;
