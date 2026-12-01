@@ -1,6 +1,6 @@
 import { FC, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import axios from "axios";
+import axios from "../../../services/apiClient.js";
 import ProductList from "../../../components/ProductList";
 import { API_ENDPOINTS } from "../../../api";
 
