@@ -18,6 +18,7 @@ import {
   Package,
   Printer,
   Activity,
+  BarChart3,
 } from "lucide-react";
 
 import { shopeeApi } from "../services/shopeeApi";
@@ -36,6 +37,7 @@ import ShopeeCustomWaybill from "../components/ShopeeCustomWaybill";
 import ShopeeChat from "../components/ShopeeChat";
 import ShopeeDocuments from "../components/ShopeeDocuments";
 import ShopeeOrderSyncMonitor from "../components/ShopeeOrderSyncMonitor";
+import ShopeeProductAnalytics from "../components/ShopeeProductAnalytics";
 import "../styles/shopee-management.css";
 
 const MENU_ITEMS = [
@@ -50,6 +52,12 @@ const MENU_ITEMS = [
     label: "Đơn hàng",
     description: "Đồng bộ và quản lý đơn",
     icon: ShoppingCart,
+  },
+  {
+    id: "product-analytics",
+    label: "Bán chạy & doanh thu",
+    description: "Xếp hạng sản phẩm theo số lượng và doanh thu",
+    icon: BarChart3,
   },
   {
     id: "sync-monitor",
@@ -325,6 +333,9 @@ export default function ShopeeManagement() {
 
       case "orders":
         return <ShopeeOrders {...commonProps} />;
+
+      case "product-analytics":
+        return <ShopeeProductAnalytics {...commonProps} />;
 
       case "sync-monitor":
         return <ShopeeOrderSyncMonitor {...commonProps} />;
