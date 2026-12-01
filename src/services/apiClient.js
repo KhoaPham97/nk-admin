@@ -12,8 +12,17 @@ export const baseURL = BASE_URL;
 let logoutTimer = null;
 let isLoggingOut = false;
 
+const isAdminArea = () =>
+  typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
+
 const getToken = () =>
   localStorage.getItem("adminToken") || localStorage.getItem("accessToken");
+
+const getRequestToken = () =>
+  isAdminArea()
+    ? getToken()
+    : localStorage.getItem("customerToken") ||
+      localStorage.getItem("customerAccessToken");
 
 const getTokenPayload = (token) => {
   try {
@@ -91,26 +100,35 @@ const checkAuthSession = () => {
 
 apiClient.interceptors.request.use(
   (config) => {
-    const token = getToken();
-    config.headers = config.headers || {};
+    const token = getRequestToken();
+    const headers = config.headers || {};
+    config.headers = headers;
+    const removeHeader = (name) => {
+      if (typeof headers.delete === "function") headers.delete(name);
+      else delete headers[name];
+    };
+    const setHeader = (name, value) => {
+      if (typeof headers.set === "function") headers.set(name, value);
+      else headers[name] = value;
+    };
 
     if (isAuthEndpoint(config.url)) {
-      delete config.headers.Authorization;
+      removeHeader("Authorization");
     } else if (token) {
-      if (isTokenExpired(token)) {
-        if (window.location.pathname.startsWith("/admin")) logoutAdmin();
+      if (isAdminArea() && isTokenExpired(token)) {
+        logoutAdmin();
         return Promise.reject(new Error("Phiên đăng nhập đã hết hạn"));
       }
-      config.headers.Authorization = `Bearer ${token}`;
+      setHeader("Authorization", `Bearer ${token}`);
     } else {
-      delete config.headers.Authorization;
+      removeHeader("Authorization");
     }
 
     // Để trình duyệt/Axios tự thêm boundary cho FormData.
     if (typeof FormData !== "undefined" && config.data instanceof FormData) {
-      delete config.headers["Content-Type"];
-    } else if (!config.headers["Content-Type"]) {
-      config.headers["Content-Type"] = "application/json";
+      removeHeader("Content-Type");
+    } else if (!headers["Content-Type"]) {
+      setHeader("Content-Type", "application/json");
     }
 
     return config;
@@ -127,8 +145,8 @@ apiClient.interceptors.response.use(
     const status = error?.response?.status;
     const url = error?.config?.url || "";
 
-    if (status === 401 && getToken() && !isAuthEndpoint(url)) {
-      if (window.location.pathname.startsWith("/admin")) logoutAdmin();
+    if (status === 401 && isAdminArea() && getToken() && !isAuthEndpoint(url)) {
+      logoutAdmin();
     }
 
     if (status === 403) {
