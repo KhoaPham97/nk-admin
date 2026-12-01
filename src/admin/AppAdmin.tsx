@@ -35,6 +35,7 @@ import InventoryBatchPage from "./features/inventory/pages/InventoryBatchPage";
 import CostManagement from "./features/inventory/pages/CostManagement";
 import ImportDrafts from "./features/inventory/pages/ImportDrafts";
 import ShopeeManagement from "./features/shopee/pages/ShopeeManagement";
+import TikTokManagement from "./features/tiktok/pages/TikTokManagement";
 import SkuManagement from "./features/products/pages/SkuManagement";
 import InventoryReservations from "./features/inventory/pages/InventoryReservations";
 
@@ -125,6 +126,7 @@ export default function BasicExample() {
           // Bên trong Routes
           <Route path="/admin/product-quote" element={<ProductQuotePage />} />
           <Route path="/admin/shopee" element={<ShopeeManagement />} />
+          <Route path="/admin/tiktok" element={<TikTokManagement />} />
           <Route path="/admin/sku" element={<SkuManagement />} />
           <Route
             path="/admin/inventory/reservations"
