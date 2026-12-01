@@ -73,6 +73,7 @@ const MENU_HELP: Record<string, string> = {
   "Danh sách khách hàng": "Quản lý thông tin và lịch sử giao dịch của khách hàng.",
   "Thống kê mua hàng": "Phân tích tần suất và giá trị mua hàng theo từng khách hàng.",
   "Quản lý Shopee": "Quản lý kết nối Shopee, đơn hàng, sản phẩm, tồn kho và các chức năng đồng bộ.",
+  "Quản lý TikTok Shop": "Kết nối TikTok Shop Open API, quản lý đơn hàng, sản phẩm, ánh xạ SKU, tồn kho và thống kê.",
   "Cài đặt": "Thiết lập các tùy chọn và cấu hình hoạt động của hệ thống.",
 };
 
@@ -261,6 +262,11 @@ const AdminSidebar = ({
           label: "Quản lý Shopee",
           icon: <ShoppingBagIcon />,
           path: "/admin/shopee",
+        },
+        {
+          label: "Quản lý TikTok Shop",
+          icon: <StorefrontIcon />,
+          path: "/admin/tiktok",
         },
       ],
     },
