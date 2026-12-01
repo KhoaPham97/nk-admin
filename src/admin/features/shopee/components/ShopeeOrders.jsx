@@ -39,6 +39,17 @@ const getOrderTime = (order) => {
   return parsed.toLocaleString("vi-VN");
 };
 
+const getRecipientInfo = (order) => {
+  const recipient = order?.rawData?.recipient_address || order?.rawData?.recipientAddress || {};
+  const pick = (...values) => values.find((value) => String(value || "").trim()) || "";
+  return {
+    name: pick(order?.recipientName, recipient.name),
+    phone: pick(order?.recipientPhone, recipient.phone),
+    address: pick(order?.recipientAddress, recipient.full_address),
+    province: pick(order?.recipientProvince, recipient.state, recipient.province, recipient.province_name),
+  };
+};
+
 const getMappingLabel = (item) => {
   if (item.mappingStatus === "mapped" && item.productId && item.variantCode) {
     return "Đã ánh xạ";
@@ -570,8 +581,11 @@ export default function ShopeeOrders() {
 
                     <td>
                       <strong>{order.buyerUsername || "Khách Shopee"}</strong>
-
-                      <small>{order.recipientName || "Ẩn thông tin"}</small>
+                      <small>{getRecipientInfo(order).name || "Chưa có tên người nhận"}</small>
+                      <small>{getRecipientInfo(order).phone || "Chưa có số điện thoại"}</small>
+                      <small title={getRecipientInfo(order).address}>
+                        {getRecipientInfo(order).address || "Shopee không trả địa chỉ"}
+                      </small>
                     </td>
 
                     <td>
@@ -735,6 +749,28 @@ export default function ShopeeOrders() {
                   <strong>
                     {selectedOrder?.shippingCarrier || "Chưa xác định"}
                   </strong>
+                </div>
+              </div>
+
+              <h4>Thông tin người nhận</h4>
+              <div className="sho-detail-grid">
+                <div>
+                  <small>Người nhận</small>
+                  <strong>{getRecipientInfo(selectedOrder).name || "Shopee không cung cấp"}</strong>
+                </div>
+                <div>
+                  <small>Số điện thoại</small>
+                  <strong>{getRecipientInfo(selectedOrder).phone || "Shopee không cung cấp"}</strong>
+                </div>
+                <div style={{ gridColumn: "1 / -1" }}>
+                  <small>Địa chỉ giao hàng</small>
+                  <strong style={{ overflowWrap: "anywhere", whiteSpace: "normal" }}>
+                    {getRecipientInfo(selectedOrder).address || "Shopee không cung cấp địa chỉ trong dữ liệu đơn"}
+                  </strong>
+                </div>
+                <div>
+                  <small>Tỉnh / thành</small>
+                  <strong>{getRecipientInfo(selectedOrder).province || "Chưa xác định"}</strong>
                 </div>
               </div>
 
