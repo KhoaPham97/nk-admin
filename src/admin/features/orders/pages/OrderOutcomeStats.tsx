@@ -162,10 +162,10 @@ export default function OrderOutcomeStats({ selectedShopId }) {
       {loading && <Typography color="text.secondary" fontSize={12} sx={{ mb: 1 }}>Đang cập nhật dữ liệu...</Typography>}
 
       <Grid container spacing={1.5}>
-        <Grid item xs={12} lg={6}>
+        <Grid item xs={12}>
           <ChartCard title="Hủy & trả hàng theo tỉnh/thành" subtitle="10 tỉnh/thành có số đơn hủy và trả nhiều nhất">
             {provinceChart.length ? (
-              <Box sx={{ width: "100%", height: Math.max(280, provinceChart.length * 38) }}>
+              <Box sx={{ width: "100%", height: Math.max(360, provinceChart.length * 46) }}>
                 <ResponsiveContainer>
                   <BarChart data={provinceChart} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} />
@@ -192,7 +192,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
         <Grid item xs={12} lg={6}>
           <ChartCard title="Sản phẩm có số lượng hoàn cao" subtitle="10 sản phẩm có số lượng nhận hoàn nhiều nhất">
             {productChart.length ? (
-              <Box sx={{ width: "100%", height: Math.max(280, productChart.length * 38) }}>
+              <Box sx={{ width: "100%", height: Math.max(360, productChart.length * 46) }}>
                 <ResponsiveContainer>
                   <BarChart data={productChart} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} />
