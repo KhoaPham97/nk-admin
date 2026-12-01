@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import axios from "axios";
+import axios from "../../../services/apiClient.js";
 import ProductCard from "../../../components/ProductCard";
 import { API_ENDPOINTS } from "../../../api";
 import { useParams, useNavigate } from "react-router-dom";
