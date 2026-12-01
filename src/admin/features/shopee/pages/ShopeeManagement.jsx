@@ -18,6 +18,7 @@ import {
   Package,
   Printer,
   Activity,
+  ChartNoAxesCombined,
 } from "lucide-react";
 
 import { shopeeApi } from "../services/shopeeApi";
@@ -36,6 +37,7 @@ import ShopeeCustomWaybill from "../components/ShopeeCustomWaybill";
 import ShopeeChat from "../components/ShopeeChat";
 import ShopeeDocuments from "../components/ShopeeDocuments";
 import ShopeeOrderSyncMonitor from "../components/ShopeeOrderSyncMonitor";
+import OrderOutcomeStats from "../../orders/pages/OrderOutcomeStats";
 import "../styles/shopee-management.css";
 
 const MENU_ITEMS = [
@@ -86,6 +88,12 @@ const MENU_ITEMS = [
     label: "Hàng hoàn",
     description: "Tiếp nhận hàng trả về",
     icon: PackageX,
+  },
+  {
+    id: "outcome-stats",
+    label: "Thống kê hủy & trả",
+    description: "Số đơn và số lượng sản phẩm hủy, trả",
+    icon: ChartNoAxesCombined,
   },
   {
     id: "history",
@@ -337,6 +345,9 @@ export default function ShopeeManagement() {
 
       case "returns":
         return <ShopeeReturns {...commonProps} />;
+
+      case "outcome-stats":
+        return <OrderOutcomeStats selectedShopId={selectedShopId} />;
 
       case "history":
         return <ShopeeStockHistory {...commonProps} />;
