@@ -48,7 +48,7 @@ import EmailIcon from "@mui/icons-material/Email";
 import PhoneIcon from "@mui/icons-material/Phone";
 import LockIcon from "@mui/icons-material/Lock";
 import RecalculateDebtButton from "../../../components/RecalculateDebtButton";
-import axios from "axios";
+import axios from "../../../../services/apiClient.js";
 import { useNavigate } from "react-router-dom";
 
 import { API_ENDPOINTS } from "../../../../api";
