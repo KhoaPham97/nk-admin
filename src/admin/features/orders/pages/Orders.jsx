@@ -50,7 +50,7 @@ import {
   TrendingUp,
 } from "@mui/icons-material";
 
-import axios from "axios";
+import axios from "../../../../services/apiClient.js";
 import { useNavigate } from "react-router-dom";
 
 import { API_ENDPOINTS } from "../../../../api";
