@@ -177,7 +177,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                     <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
                     <YAxis type="category" dataKey="name" width={112} tick={{ fontSize: 10 }} />
                     <Tooltip formatter={(value, name) => [number(value), name === "cancelled" ? "Đơn hủy" : name === "returned" ? "Đơn trả" : "Đơn giao thất bại"]} />
-                    <Legend formatter={(value) => value === "cancelled" ? "Đơn hủy" : "Đơn trả"} wrapperStyle={{ fontSize: 11 }} />
+                    <Legend formatter={(value) => value === "cancelled" ? "Đơn hủy" : value === "returned" ? "Đơn trả" : "Đơn giao thất bại"} wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="cancelled" name="cancelled" stackId="outcome" fill="#e2764b" radius={[0, 3, 3, 0]} />
                     <Bar dataKey="returned" name="returned" stackId="outcome" fill="#8064c8" radius={[0, 3, 3, 0]} />
                     <Bar dataKey="deliveryFailed" name="deliveryFailed" stackId="outcome" fill="#d69a35" radius={[0, 3, 3, 0]} />
