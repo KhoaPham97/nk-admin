@@ -554,10 +554,19 @@ export default function InventoryImport() {
 
                 {selectedProduct && (
                   <>
-                    <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: "action.hover", border: "1px solid", borderColor: "divider" }}>
-                      <Typography fontWeight={700} sx={{ lineHeight: 1.35 }}>{getProductTitle(selectedProduct)}</Typography>
-                      <Typography variant="caption" color="text.secondary">{selectedProduct.code || selectedProduct.productCode || selectedProduct.sku || "Sản phẩm"}</Typography>
-                    </Box>
+                    <Stack direction="row" spacing={2} alignItems="center" sx={{ p: 1.5, borderRadius: 2, bgcolor: "action.hover", border: "1px solid", borderColor: "divider" }}>
+                      {getProductImage(selectedProduct) ? (
+                        <Box component="img" src={getProductImage(selectedProduct)} alt={getProductTitle(selectedProduct)} sx={{ width: 88, height: 88, objectFit: "contain", borderRadius: 2, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", flexShrink: 0 }} />
+                      ) : (
+                        <Box sx={{ width: 88, height: 88, display: "grid", placeItems: "center", borderRadius: 2, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", flexShrink: 0 }}>
+                          <Inventory2Outlined color="disabled" sx={{ fontSize: 32 }} />
+                        </Box>
+                      )}
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography fontWeight={700} sx={{ lineHeight: 1.35, overflowWrap: "anywhere" }}>{getProductTitle(selectedProduct)}</Typography>
+                        <Typography variant="caption" color="text.secondary">{selectedProduct.code || selectedProduct.productCode || selectedProduct.sku || "Sản phẩm"}</Typography>
+                      </Box>
+                    </Stack>
 
                     {getVariants(selectedProduct).length > 0 && (
                       <TextField
@@ -751,12 +760,23 @@ export default function InventoryImport() {
                     {items.map((item, index) => (
                       <TableRow key={`${item.productId}-${item.variantName}`}>
                         <TableCell>
-                          <Typography fontWeight={600}>
-                            {item.productTitle}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {item.productCode}
-                          </Typography>
+                          <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 220 }}>
+                            {item.thumbnail ? (
+                              <Box component="img" src={item.thumbnail} alt={item.productTitle || ""} loading="lazy" sx={{ width: 54, height: 54, objectFit: "contain", borderRadius: 1.5, bgcolor: "action.hover", border: "1px solid", borderColor: "divider", flexShrink: 0 }} />
+                            ) : (
+                              <Box sx={{ width: 54, height: 54, display: "grid", placeItems: "center", borderRadius: 1.5, bgcolor: "action.hover", flexShrink: 0 }}>
+                                <Inventory2Outlined color="disabled" />
+                              </Box>
+                            )}
+                            <Box sx={{ minWidth: 0 }}>
+                              <Typography fontWeight={600} sx={{ overflowWrap: "anywhere" }}>
+                                {item.productTitle}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary">
+                                {item.productCode || "—"}
+                              </Typography>
+                            </Box>
+                          </Stack>
                         </TableCell>
 
                         <TableCell>
