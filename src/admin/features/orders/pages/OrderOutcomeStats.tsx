@@ -81,10 +81,11 @@ export default function OrderOutcomeStats({ selectedShopId }) {
       name: row.province || "Không xác định",
       cancelled: Number(row.cancelledOrders) || 0,
       returned: Number(row.returnedOrders) || 0,
+      deliveryFailed: Number(row.deliveryFailedOrders ?? row.deliveryFailedCases) || 0,
       rate: Number(row.outcomeRate) || 0,
       total: Number(row.totalOrders) || 0,
     }))
-    .sort((a, b) => (b.cancelled + b.returned) - (a.cancelled + a.returned))
+    .sort((a, b) => (b.cancelled + b.returned + b.deliveryFailed) - (a.cancelled + a.returned + a.deliveryFailed))
     .slice(0, 10), [data.provinceStats]);
 
   const productChart = useMemo(() => (data.productStats || [])
@@ -93,10 +94,11 @@ export default function OrderOutcomeStats({ selectedShopId }) {
       cancelledQty: Number(row.cancelledQty) || 0,
       returnedRequestedQty: Number(row.returnedRequestedQty) || 0,
       returnedReceivedQty: Number(row.returnedReceivedQty) || 0,
+      deliveryFailedQty: Number(row.deliveryFailedQty) || 0,
       returnRate: Number(row.returnRate) || 0,
       netSoldQty: Number(row.netSoldQty) || 0,
     }))
-    .sort((a, b) => (b.cancelledQty + b.returnedRequestedQty) - (a.cancelledQty + a.returnedRequestedQty))
+    .sort((a, b) => (b.cancelledQty + b.returnedRequestedQty + b.deliveryFailedQty) - (a.cancelledQty + a.returnedRequestedQty + a.deliveryFailedQty))
     .slice(0, 10), [data.productStats]);
 
   const totals = data.totals || {};
@@ -143,7 +145,10 @@ export default function OrderOutcomeStats({ selectedShopId }) {
           <StatCard label="SL yêu cầu trả" value={number(totals.returnedRequestedQty)} sub={`Đã nhận ${number(totals.returnedReceivedQty)} sản phẩm`} accent="#13866c" />
         </Grid>
         <Grid item xs={6} md={3}>
-          <StatCard label="Giao thất bại" value={number(totals.deliveryFailedCases)} sub={`SL hàng liên quan: ${number(totals.deliveryFailedQty)}`} accent="#a66a24" />
+          <StatCard label="Đơn giao thất bại" value={number(totals.deliveryFailedOrders ?? totals.deliveryFailedCases)} sub={`Kiện: ${number(totals.deliveryFailedPackages ?? totals.deliveryFailedCases)}`} accent="#a66a24" />
+        </Grid>
+        <Grid item xs={6} md={3}>
+          <StatCard label="Kiện giao thất bại" value={number(totals.deliveryFailedCases)} sub={`SL sản phẩm: ${number(totals.deliveryFailedQty)}`} accent="#a66a24" />
         </Grid>
       </Grid>
 
@@ -163,7 +168,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
 
       <Grid container spacing={1.5}>
         <Grid item xs={12}>
-          <ChartCard title="Hủy & trả hàng theo tỉnh/thành" subtitle="10 tỉnh/thành có số đơn hủy và trả nhiều nhất">
+          <ChartCard title="Hủy, trả & giao thất bại theo tỉnh/thành" subtitle="10 tỉnh/thành có số đơn hủy, trả hoặc giao thất bại nhiều nhất">
             {provinceChart.length ? (
               <Box sx={{ width: "100%", height: Math.max(360, provinceChart.length * 46) }}>
                 <ResponsiveContainer>
@@ -171,10 +176,11 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                     <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
                     <YAxis type="category" dataKey="name" width={112} tick={{ fontSize: 10 }} />
-                    <Tooltip formatter={(value, name) => [number(value), name === "cancelled" ? "Đơn hủy" : "Đơn trả"]} />
+                    <Tooltip formatter={(value, name) => [number(value), name === "cancelled" ? "Đơn hủy" : name === "returned" ? "Đơn trả" : "Đơn giao thất bại"]} />
                     <Legend formatter={(value) => value === "cancelled" ? "Đơn hủy" : "Đơn trả"} wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="cancelled" name="cancelled" stackId="outcome" fill="#e2764b" radius={[0, 3, 3, 0]} />
                     <Bar dataKey="returned" name="returned" stackId="outcome" fill="#8064c8" radius={[0, 3, 3, 0]} />
+                    <Bar dataKey="deliveryFailed" name="deliveryFailed" stackId="outcome" fill="#d69a35" radius={[0, 3, 3, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </Box>
@@ -198,10 +204,11 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                     <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
                     <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 10 }} tickFormatter={(value) => value.length > 22 ? `${value.slice(0, 22)}…` : value} />
-                    <Tooltip formatter={(value, name) => [number(value), name === "cancelledQty" ? "SL hủy" : "SL yêu cầu trả"]} labelFormatter={(label) => label} />
+                    <Tooltip formatter={(value, name) => [number(value), name === "cancelledQty" ? "SL hủy" : name === "returnedRequestedQty" ? "SL yêu cầu trả" : "SL giao thất bại"]} labelFormatter={(label) => label} />
                     <Legend formatter={(value) => value === "cancelledQty" ? "SL hủy" : "SL yêu cầu trả"} wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="cancelledQty" name="cancelledQty" fill="#e2764b" radius={[0, 3, 3, 0]} />
                     <Bar dataKey="returnedRequestedQty" name="returnedRequestedQty" fill="#3987c9" radius={[0, 3, 3, 0]} />
+                    <Bar dataKey="deliveryFailedQty" name="deliveryFailedQty" fill="#d69a35" radius={[0, 3, 3, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </Box>
@@ -224,6 +231,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                   <TableCell align="right">Bị hủy</TableCell>
                   <TableCell align="right">Yêu cầu trả</TableCell>
                   <TableCell align="right">Đã nhận</TableCell>
+                  <TableCell align="right">Giao thất bại</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -240,16 +248,17 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                     <TableCell align="right">{number(row.cancelledQty)}</TableCell>
                     <TableCell align="right">{number(row.returnedRequestedQty)}</TableCell>
                     <TableCell align="right">{number(row.returnedReceivedQty)}</TableCell>
+                    <TableCell align="right">{number(row.deliveryFailedQty)}</TableCell>
                   </TableRow>
                 ))}
                 {!(data.productStats || []).length && (
-                  <TableRow><TableCell colSpan={5} align="center">Không có dữ liệu sản phẩm.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={6} align="center">Không có dữ liệu sản phẩm.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
           </TableContainer>
           <Typography color="text.secondary" fontSize={10} sx={{ mt: 1 }}>
-            Đơn hủy được tính theo số lượng sản phẩm trong đơn có trạng thái CANCELLED. Hàng trả được tách thành số lượng yêu cầu trả và số lượng đã xác nhận nhận thực tế.
+            Đơn hủy được tính theo trạng thái CANCELLED. Hàng trả tách số lượng yêu cầu và thực nhận. Giao thất bại lấy từ các phiếu DELIVERY_FAILED; số đơn, số kiện và số lượng sản phẩm được thống kê riêng, không cộng trùng vào đơn hủy/trả.
           </Typography>
         </CardContent>
       </Card>
