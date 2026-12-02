@@ -38,7 +38,7 @@ const StatCard = ({ label, value, sub, accent }) => (
 const ChartCard = ({ title, subtitle, children }) => (
   <Card elevation={0} sx={{ border: "1px solid #e5eaf2", borderRadius: 2.5, height: "100%" }}>
     <CardContent sx={{ p: { xs: 1.5, sm: 2 } }}>
-      <Typography fontWeight={800} fontSize={15} color="#172033">{title}</Typography>
+      <Typography fontWeight={800} fontSize={17} color="#172033">{title}</Typography>
       <Typography color="text.secondary" fontSize={11} sx={{ mb: 1.5 }}>{subtitle}</Typography>
       {children}
     </CardContent>
@@ -170,12 +170,12 @@ export default function OrderOutcomeStats({ selectedShopId }) {
         <Grid item xs={12}>
           <ChartCard title="Hủy, trả & giao thất bại theo tỉnh/thành" subtitle="10 tỉnh/thành có số đơn hủy, trả hoặc giao thất bại nhiều nhất">
             {provinceChart.length ? (
-              <Box sx={{ width: "100%", height: Math.max(360, provinceChart.length * 46) }}>
+              <Box sx={{ width: "100%", height: Math.max(500, provinceChart.length * 58) }}>
                 <ResponsiveContainer>
                   <BarChart data={provinceChart} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                     <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
-                    <YAxis type="category" dataKey="name" width={112} tick={{ fontSize: 10 }} />
+                    <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 12 }} />
                     <Tooltip formatter={(value, name) => [number(value), name === "cancelled" ? "Đơn hủy" : name === "returned" ? "Đơn trả" : "Đơn giao thất bại"]} />
                     <Legend formatter={(value) => value === "cancelled" ? "Đơn hủy" : value === "returned" ? "Đơn trả" : "Đơn giao thất bại"} wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="cancelled" name="cancelled" stackId="outcome" fill="#e2764b" radius={[0, 3, 3, 0]} />
@@ -198,12 +198,12 @@ export default function OrderOutcomeStats({ selectedShopId }) {
         <Grid item xs={12} lg={6}>
           <ChartCard title="Sản phẩm có số lượng hoàn cao" subtitle="10 sản phẩm có số lượng nhận hoàn nhiều nhất">
             {productChart.length ? (
-              <Box sx={{ width: "100%", height: Math.max(360, productChart.length * 46) }}>
+              <Box sx={{ width: "100%", height: Math.max(500, productChart.length * 58) }}>
                 <ResponsiveContainer>
                   <BarChart data={productChart} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                     <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
-                    <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 10 }} tickFormatter={(value) => value.length > 22 ? `${value.slice(0, 22)}…` : value} />
+                    <YAxis type="category" dataKey="name" width={220} tick={{ fontSize: 12 }} tickFormatter={(value) => value.length > 36 ? `${value.slice(0, 36)}…` : value} />
                     <Tooltip formatter={(value, name) => [number(value), name === "cancelledQty" ? "SL hủy" : name === "returnedRequestedQty" ? "SL yêu cầu trả" : "SL giao thất bại"]} labelFormatter={(label) => label} />
                     <Legend formatter={(value) => value === "cancelledQty" ? "SL hủy" : "SL yêu cầu trả"} wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="cancelledQty" name="cancelledQty" fill="#e2764b" radius={[0, 3, 3, 0]} />
