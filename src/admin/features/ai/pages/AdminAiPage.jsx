@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import axios from "../../../../services/apiClient.js";
 import { API_ENDPOINTS } from "../../../../api";
 import {
@@ -210,7 +210,6 @@ const SUGGESTIONS = [
 ];
 
 export default function AdminAiPage() {
-  const [dataset, setDataset] = useState(null);
   const [dataLoading, setDataLoading] = useState(false);
   const [dataError, setDataError] = useState("");
   const [messages, setMessages] = useState([]);
@@ -221,7 +220,7 @@ export default function AdminAiPage() {
   const loadRelevantData = useCallback(async (question) => {
     const q = String(question || "").toLowerCase();
     const wantsProducts = /(tồn kho|hàng|sản phẩm|mã hàng|biến thể|sắp hết|hết hàng|phụ tùng)/i.test(q);
-    const wantsOrders = /(doanh thu|đơn hàng|đơn bán|bán chạy|hủy|huỷ|trả hàng|giao hàng|lợi nhuận|tiền lãi|thống kê bán|so sánh doanh thu)/i.test(q);
+    const wantsOrders = /(doanh thu|doanh số|đơn|bán chạy|hủy|huỷ|trả hàng|giao hàng|lợi nhuận|tiền lãi|thống kê|báo cáo|so sánh doanh thu)/i.test(q);
     const wantsBatches = /(lô hàng|lô nhập|giá vốn|nhập kho|tồn lô|batch)/i.test(q);
     const wantsHistories = /(lịch sử kho|lịch sử nhập|lịch sử xuất|biến động kho|điều chỉnh kho)/i.test(q);
     const wantsProfit = /(lợi nhuận|tiền lãi|lãi gộp|giá vốn)/i.test(q);
@@ -246,14 +245,12 @@ export default function AdminAiPage() {
     }
 
     if (!tasks.length) {
-      const empty = {
+      setDataError("");
+      return {
         products: [], orders: [], batches: [], histories: [],
         sources: { "API hệ thống": "Câu hỏi chưa yêu cầu dữ liệu nghiệp vụ; chưa gọi API." },
         loadedAt: new Date(),
       };
-      setDataset(empty);
-      setDataError("");
-      return empty;
     }
 
     const results = await Promise.allSettled(tasks);
@@ -278,15 +275,12 @@ export default function AdminAiPage() {
         next.sources[label] = `Không truy vấn được: ${result.reason?.response?.data?.message || result.reason?.message || "lỗi không xác định"}`;
       }
     });
-    setDataset(next);
     const failures = results.filter((result) => result.status === "rejected").length;
     setDataError(failures ? `Có ${failures}/${results.length} API không phản hồi. AI sẽ nêu rõ giới hạn dữ liệu.` : "");
     return next;
   }, []);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, sending]);
-
-  const context = useMemo(() => dataset ? buildBusinessContext(dataset) : "", [dataset]);
 
   const startNewChat = () => {
     setMessages([]);
@@ -303,27 +297,30 @@ export default function AdminAiPage() {
       }]);
       return;
     }
-    const next = [...messages, { role: "user", content: question }];
-    setMessages(next);
+    const previousMessages = messages.slice(-10);
+    setMessages((current) => [...current, { role: "user", content: question }]);
     setInput("");
     setSending(true);
+    setDataLoading(true);
+    setDataError("");
     try {
+      const freshDataset = await loadRelevantData(question);
       const dataContext = [
-        "SNAPSHOT DỮ LIỆU HỆ THỐNG NHẬT KHANG BIKE MỚI NHẤT:",
-        context,
-        "Chỉ sử dụng snapshot này để trả lời; không tự bịa số liệu. Phân biệt đơn hoàn thành đã trừ kho. Nếu thiếu dữ liệu, nêu rõ.",
+        "KẾT QUẢ TRUY VẤN TRỰC TIẾP TỪ API NHẬT KHANG BIKE:",
+        buildBusinessContext(freshDataset),
+        "Đây là dữ liệu mới truy vấn theo câu hỏi hiện tại. Chỉ sử dụng kết quả này; không tự bịa số liệu. Doanh thu chỉ tính đơn hoàn thành đã trừ kho. Nếu API báo lỗi hoặc dữ liệu thiếu, nêu rõ.",
       ].join("\n");
       const response = await fetch(`${AI_URL}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           // Worker giới hạn message 2.000 ký tự: chỉ gửi câu hỏi ở đây.
-          // Snapshot dữ liệu được truyền riêng trong history.
           message: question,
+          // Kết quả API chỉ chứa nhóm dữ liệu liên quan đến câu hỏi hiện tại.
           history: [
             { role: "user", content: dataContext },
-            { role: "assistant", content: "Tôi đã nhận snapshot dữ liệu mới nhất của Nhật Khang Bike và sẽ dùng snapshot này để phân tích." },
-            ...messages.slice(-10).map((item) => ({ role: item.role, content: item.content })),
+            { role: "assistant", content: "Tôi đã truy vấn các API liên quan và sẽ chỉ phân tích dữ liệu vừa nhận được." },
+            ...previousMessages,
           ],
         }),
       });
