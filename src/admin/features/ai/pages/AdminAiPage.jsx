@@ -9,7 +9,6 @@ import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import SendRoundedIcon from "@mui/icons-material/SendRounded";
 import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
-import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import TrendingUpRoundedIcon from "@mui/icons-material/TrendingUpRounded";
 import AttachMoneyRoundedIcon from "@mui/icons-material/AttachMoneyRounded";
@@ -212,41 +211,79 @@ const SUGGESTIONS = [
 
 export default function AdminAiPage() {
   const [dataset, setDataset] = useState(null);
-  const [dataLoading, setDataLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(false);
   const [dataError, setDataError] = useState("");
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const bottomRef = useRef(null);
 
-  const refreshData = useCallback(async () => {
-    setDataLoading(true);
-    setDataError("");
-    const result = await Promise.allSettled([
-      loadAllPages(API_ENDPOINTS.PRODUCTS, { type: "all" }, "products"),
-      loadAllPages(API_ENDPOINTS.ORDER, {}, "orders"),
-      loadAllPages(API_ENDPOINTS.INVENTORY_BATCHES, { sort: "created_at", order: "desc" }, "batches"),
-      loadAllPages(API_ENDPOINTS.INVENTORY_HISTORY, {}, "histories"),
-    ]);
-    const labels = ["Sản phẩm / tồn kho", "Đơn hàng", "Lô hàng", "Lịch sử kho"];
-    const sources = {};
-    result.forEach((item, index) => {
-      sources[labels[index]] = item.status === "fulfilled"
-        ? (item.value.complete ? `Đã tải ${item.value.rows.length} bản ghi` : `Đã tải một phần: ${item.value.rows.length} bản ghi`)
-        : `Không tải được: ${item.reason?.response?.data?.message || item.reason?.message || "lỗi không xác định"}`;
-    });
-    const rows = result.map((item) => item.status === "fulfilled" ? item.value.rows : []);
+  const loadRelevantData = useCallback(async (question) => {
+    const q = String(question || "").toLowerCase();
+    const wantsProducts = /(tồn kho|hàng|sản phẩm|mã hàng|biến thể|sắp hết|hết hàng|phụ tùng)/i.test(q);
+    const wantsOrders = /(doanh thu|đơn hàng|đơn bán|bán chạy|hủy|huỷ|trả hàng|giao hàng|lợi nhuận|tiền lãi|thống kê bán|so sánh doanh thu)/i.test(q);
+    const wantsBatches = /(lô hàng|lô nhập|giá vốn|nhập kho|tồn lô|batch)/i.test(q);
+    const wantsHistories = /(lịch sử kho|lịch sử nhập|lịch sử xuất|biến động kho|điều chỉnh kho)/i.test(q);
+    const wantsProfit = /(lợi nhuận|tiền lãi|lãi gộp|giá vốn)/i.test(q);
+
+    const tasks = [];
+    const labels = [];
+    if (wantsProducts) {
+      labels.push("Sản phẩm / tồn kho");
+      tasks.push(loadAllPages(API_ENDPOINTS.PRODUCTS, { type: "all" }, "products"));
+    }
+    if (wantsOrders || wantsProfit) {
+      labels.push("Đơn hàng / doanh thu");
+      tasks.push(loadAllPages(API_ENDPOINTS.ORDER, {}, "orders"));
+    }
+    if (wantsBatches || wantsProfit) {
+      labels.push("Lô hàng / giá vốn");
+      tasks.push(loadAllPages(API_ENDPOINTS.INVENTORY_BATCHES, { sort: "created_at", order: "desc" }, "batches"));
+    }
+    if (wantsHistories) {
+      labels.push("Lịch sử kho");
+      tasks.push(loadAllPages(API_ENDPOINTS.INVENTORY_HISTORY, {}, "histories"));
+    }
+
+    if (!tasks.length) {
+      const empty = {
+        products: [], orders: [], batches: [], histories: [],
+        sources: { "API hệ thống": "Câu hỏi chưa yêu cầu dữ liệu nghiệp vụ; chưa gọi API." },
+        loadedAt: new Date(),
+      };
+      setDataset(empty);
+      setDataError("");
+      return empty;
+    }
+
+    const results = await Promise.allSettled(tasks);
     const next = {
-      products: rows[0], orders: rows[1], batches: rows[2], histories: rows[3],
-      sources, loadedAt: new Date(),
+      products: [], orders: [], batches: [], histories: [],
+      sources: {}, loadedAt: new Date(),
     };
+    const targetKeys = labels.map((label) => (
+      label === "Sản phẩm / tồn kho" ? "products"
+        : label === "Đơn hàng / doanh thu" ? "orders"
+          : label === "Lô hàng / giá vốn" ? "batches" : "histories"
+    ));
+    results.forEach((result, index) => {
+      const label = labels[index];
+      const key = targetKeys[index];
+      if (result.status === "fulfilled") {
+        next[key] = result.value.rows;
+        next.sources[label] = result.value.complete
+          ? `Đã truy vấn ${result.value.rows.length} bản ghi từ API`
+          : `Đã truy vấn một phần: ${result.value.rows.length} bản ghi`;
+      } else {
+        next.sources[label] = `Không truy vấn được: ${result.reason?.response?.data?.message || result.reason?.message || "lỗi không xác định"}`;
+      }
+    });
     setDataset(next);
-    const failures = result.filter((item) => item.status === "rejected").length;
-    setDataError(failures ? `Có ${failures}/4 nguồn dữ liệu chưa tải được. AI sẽ thông báo rõ giới hạn khi phân tích.` : "");
-    setDataLoading(false);
+    const failures = results.filter((result) => result.status === "rejected").length;
+    setDataError(failures ? `Có ${failures}/${results.length} API không phản hồi. AI sẽ nêu rõ giới hạn dữ liệu.` : "");
+    return next;
   }, []);
 
-  useEffect(() => { refreshData(); }, [refreshData]);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, sending]);
 
   const context = useMemo(() => dataset ? buildBusinessContext(dataset) : "", [dataset]);
@@ -258,7 +295,7 @@ export default function AdminAiPage() {
 
   const sendMessage = async (raw) => {
     const question = String(raw || input).trim();
-    if (!question || sending || !context) return;
+    if (!question || sending) return;
     if (question.length > 2000) {
       setMessages((current) => [...current, {
         role: "assistant",
@@ -301,6 +338,7 @@ export default function AdminAiPage() {
         content: `Mình chưa thể phân tích lúc này: ${error instanceof Error ? error.message : "Lỗi kết nối"}. Hãy thử lại sau.`,
       }]);
     } finally {
+      setDataLoading(false);
       setSending(false);
     }
   };
@@ -315,10 +353,9 @@ export default function AdminAiPage() {
               <Typography fontWeight={800}>AI Nhật Khang</Typography>
               <Typography variant="caption" color="text.secondary">Trợ lý phân tích kho hàng & kinh doanh</Typography>
             </Box>
-            <Chip size="small" color={dataLoading ? "default" : dataError ? "warning" : "success"} label={dataLoading ? "Đang tải dữ liệu" : dataError ? "Thiếu một phần dữ liệu" : "Đã kết nối dữ liệu"} />
+            <Chip size="small" color={dataLoading ? "default" : dataError ? "warning" : "success"} label={dataLoading ? "Đang truy vấn API" : dataError ? "API thiếu dữ liệu" : "Sẵn sàng truy vấn API"} />
           </Stack>
           <Stack direction="row" spacing={0.5}>
-            <Tooltip title="Làm mới dữ liệu hệ thống"><span><IconButton onClick={refreshData} disabled={dataLoading}><RefreshRoundedIcon /></IconButton></span></Tooltip>
             <Tooltip title="Cuộc trò chuyện mới"><IconButton onClick={startNewChat}><AddRoundedIcon /></IconButton></Tooltip>
           </Stack>
         </Stack>
@@ -341,7 +378,7 @@ export default function AdminAiPage() {
                   </Paper>
                 ))}
               </Box>
-              {dataLoading && <Stack direction="row" spacing={1} justifyContent="center" alignItems="center" sx={{ mt: 3 }}><CircularProgress size={16} /><Typography variant="caption" color="text.secondary">Đang lấy dữ liệu mới nhất...</Typography></Stack>}
+              <Typography variant="caption" color="text.secondary" textAlign="center" sx={{ display: "block", mt: 2 }}>Dữ liệu sẽ được truy vấn trực tiếp từ API phù hợp sau khi bạn đặt câu hỏi.</Typography>
             </Box>
           ) : (
             <Stack spacing={2.5} sx={{ maxWidth: 920, mx: "auto" }}>
@@ -364,9 +401,9 @@ export default function AdminAiPage() {
           <Box sx={{ maxWidth: 920, mx: "auto" }}>
             <Stack direction="row" spacing={1} alignItems="flex-end" sx={{ border: "1px solid #cbd5e1", borderRadius: 3, p: 0.8, "&:focus-within": { borderColor: "#2563eb", boxShadow: "0 0 0 2px rgba(37,99,235,.10)" } }}>
               <TextField fullWidth multiline maxRows={5} variant="standard" inputProps={{ maxLength: 2000 }} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Hỏi về tồn kho, doanh thu, lợi nhuận, đơn hàng..." InputProps={{ disableUnderline: true, sx: { px: 1, py: 0.6, fontSize: 14 } }} />
-              <Tooltip title="Gửi câu hỏi"><span><IconButton color="primary" onClick={() => void sendMessage()} disabled={!input.trim() || sending || dataLoading || !context} sx={{ bgcolor: "#2563eb", color: "#fff", borderRadius: 2, "&:hover": { bgcolor: "#1d4ed8" }, "&.Mui-disabled": { bgcolor: "#cbd5e1", color: "#fff" } }}><SendRoundedIcon /></IconButton></span></Tooltip>
+              <Tooltip title="Gửi câu hỏi"><span><IconButton color="primary" onClick={() => void sendMessage()} disabled={!input.trim() || sending || dataLoading} sx={{ bgcolor: "#2563eb", color: "#fff", borderRadius: 2, "&:hover": { bgcolor: "#1d4ed8" }, "&.Mui-disabled": { bgcolor: "#cbd5e1", color: "#fff" } }}><SendRoundedIcon /></IconButton></span></Tooltip>
             </Stack>
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center", mt: 0.8 }}>AI chỉ phân tích dữ liệu đã tải, không tự thay đổi sản phẩm, tồn kho hoặc đơn hàng. {input.length.toLocaleString("vi-VN")}/2.000 ký tự · Enter để gửi · Shift + Enter xuống dòng.</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center", mt: 0.8 }}>AI tự truy vấn API phù hợp để phân tích; chỉ có quyền đọc, không thể sửa sản phẩm, tồn kho hoặc đơn hàng. {input.length.toLocaleString("vi-VN")}/2.000 ký tự · Enter để gửi · Shift + Enter xuống dòng.</Typography>
           </Box>
         </Box>
       </Paper>
