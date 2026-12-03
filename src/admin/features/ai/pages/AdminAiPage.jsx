@@ -95,7 +95,7 @@ function buildBusinessContext(dataset) {
   let unresolvedCostOrders = 0;
   completed.forEach((order) => {
     let orderCost = 0;
-    let orderComplete = true;
+    let orderComplete = Array.isArray(order.items) && order.items.length > 0;
     (Array.isArray(order.items) ? order.items : []).forEach((item) => {
       const qty = Math.abs(n(item.qty));
       if (qty <= 0) return;
