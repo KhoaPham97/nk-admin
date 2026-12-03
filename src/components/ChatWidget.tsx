@@ -474,7 +474,7 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
   const handleTyping = (value: string) => {
     setInput(value);
 
-    if (!conversationId) {
+    if (chatMode === "ai" || !conversationId) {
       return;
     }
 
@@ -1028,7 +1028,7 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
                 alignItems: "flex-end",
               }}
             >
-              <label
+              {chatMode === "staff" && <label
                 style={{
                   width: 38,
                   height: 38,
@@ -1050,7 +1050,7 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
                   hidden
                   onChange={handleImageSelect}
                 />
-              </label>
+              </label>}
 
               <textarea
                 value={input}
@@ -1082,9 +1082,9 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
                 onClick={handleSend}
                 disabled={
                   (chatMode === "ai" ? aiSending : sending) ||
-                  (!input.trim() &&
-                    selectedImages.length === 0 &&
-                    !product?.productId)
+                  (chatMode === "ai"
+                    ? !input.trim()
+                    : !input.trim() && selectedImages.length === 0 && !product?.productId)
                 }
                 style={{
                   width: 38,
