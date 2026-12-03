@@ -42,7 +42,7 @@ export default function NkAiChatWidget({ mode = "storefront" }: Props) {
       const response = await fetch(`${AI_URL}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages }),
+        body: JSON.stringify({ message: question, history: messages }),
       });
 
       const data = await response.json().catch(() => ({}));
@@ -51,11 +51,11 @@ export default function NkAiChatWidget({ mode = "storefront" }: Props) {
       }
 
       const answer =
+        data?.answer ??
         data?.response ??
-        data?.result?.response ??
+        data?.result?.answer ??
         data?.text ??
-        data?.message ??
-        data?.result?.text;
+        data?.message;
 
       if (typeof answer !== "string" || !answer.trim()) {
         throw new Error("AI chưa trả về nội dung. Kiểm tra định dạng phản hồi của Worker.");
