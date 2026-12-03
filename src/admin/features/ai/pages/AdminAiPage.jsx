@@ -180,7 +180,6 @@ export default function AdminAiPage() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [historyReady, setHistoryReady] = useState(false);
   const bottomRef = useRef(null);
 
   const refreshData = useCallback(async () => {
@@ -208,7 +207,6 @@ export default function AdminAiPage() {
     const failures = result.filter((item) => item.status === "rejected").length;
     setDataError(failures ? `Có ${failures}/4 nguồn dữ liệu chưa tải được. AI sẽ thông báo rõ giới hạn khi phân tích.` : "");
     setDataLoading(false);
-    setHistoryReady(true);
   }, []);
 
   useEffect(() => { refreshData(); }, [refreshData]);
