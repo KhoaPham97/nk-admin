@@ -259,26 +259,35 @@ export default function AdminAiPage() {
   const sendMessage = async (raw) => {
     const question = String(raw || input).trim();
     if (!question || sending || !context) return;
+    if (question.length > 2000) {
+      setMessages((current) => [...current, {
+        role: "assistant",
+        content: "Câu hỏi tối đa 2.000 ký tự. Vui lòng rút gọn câu hỏi rồi gửi lại.",
+      }]);
+      return;
+    }
     const next = [...messages, { role: "user", content: question }];
     setMessages(next);
     setInput("");
     setSending(true);
     try {
-      const prompt = [
-        "DỮ LIỆU HỆ THỐNG NHẬT KHANG BIKE (snapshot mới nhất):",
+      const dataContext = [
+        "SNAPSHOT DỮ LIỆU HỆ THỐNG NHẬT KHANG BIKE MỚI NHẤT:",
         context,
-        "",
-        "CÂU HỎI CỦA QUẢN TRỊ VIÊN:",
-        question,
-        "",
-        "Hãy trả lời bằng tiếng Việt, trình bày rõ số liệu, phép tính và thời điểm dữ liệu. Nếu dữ liệu không đủ, nói rõ phần nào chưa có.",
+        "Chỉ sử dụng snapshot này để trả lời; không tự bịa số liệu. Phân biệt đơn hoàn thành đã trừ kho. Nếu thiếu dữ liệu, nêu rõ.",
       ].join("\n");
       const response = await fetch(`${AI_URL}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: prompt,
-          history: messages.slice(-12).map((item) => ({ role: item.role, content: item.content })),
+          // Worker giới hạn message 2.000 ký tự: chỉ gửi câu hỏi ở đây.
+          // Snapshot dữ liệu được truyền riêng trong history.
+          message: question,
+          history: [
+            { role: "user", content: dataContext },
+            { role: "assistant", content: "Tôi đã nhận snapshot dữ liệu mới nhất của Nhật Khang Bike và sẽ dùng snapshot này để phân tích." },
+            ...messages.slice(-10).map((item) => ({ role: item.role, content: item.content })),
+          ],
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -354,10 +363,10 @@ export default function AdminAiPage() {
         <Box sx={{ p: { xs: 1.2, md: 2 }, borderTop: "1px solid #e2e8f0", bgcolor: "#fff" }}>
           <Box sx={{ maxWidth: 920, mx: "auto" }}>
             <Stack direction="row" spacing={1} alignItems="flex-end" sx={{ border: "1px solid #cbd5e1", borderRadius: 3, p: 0.8, "&:focus-within": { borderColor: "#2563eb", boxShadow: "0 0 0 2px rgba(37,99,235,.10)" } }}>
-              <TextField fullWidth multiline maxRows={5} variant="standard" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Hỏi về tồn kho, doanh thu, lợi nhuận, đơn hàng..." InputProps={{ disableUnderline: true, sx: { px: 1, py: 0.6, fontSize: 14 } }} />
+              <TextField fullWidth multiline maxRows={5} variant="standard" inputProps={{ maxLength: 2000 }} value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder="Hỏi về tồn kho, doanh thu, lợi nhuận, đơn hàng..." InputProps={{ disableUnderline: true, sx: { px: 1, py: 0.6, fontSize: 14 } }} />
               <Tooltip title="Gửi câu hỏi"><span><IconButton color="primary" onClick={() => void sendMessage()} disabled={!input.trim() || sending || dataLoading || !context} sx={{ bgcolor: "#2563eb", color: "#fff", borderRadius: 2, "&:hover": { bgcolor: "#1d4ed8" }, "&.Mui-disabled": { bgcolor: "#cbd5e1", color: "#fff" } }}><SendRoundedIcon /></IconButton></span></Tooltip>
             </Stack>
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center", mt: 0.8 }}>AI chỉ phân tích dữ liệu đã tải, không tự thay đổi sản phẩm, tồn kho hoặc đơn hàng. Enter để gửi · Shift + Enter xuống dòng.</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center", mt: 0.8 }}>AI chỉ phân tích dữ liệu đã tải, không tự thay đổi sản phẩm, tồn kho hoặc đơn hàng. {input.length.toLocaleString("vi-VN")}/2.000 ký tự · Enter để gửi · Shift + Enter xuống dòng.</Typography>
           </Box>
         </Box>
       </Paper>
