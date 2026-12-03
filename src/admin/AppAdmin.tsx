@@ -7,6 +7,7 @@ import AdminProtectedRoute from "./AdminProtectedRoute";
 import AdminLogin from "./features/settings/pages/AdminLogin";
 
 import Dashboard from "./features/dashboard/pages/Dashboard";
+import AdminAiPage from "./features/ai/pages/AdminAiPage";
 import Products from "./features/products/pages/Products";
 import Categories from "./features/catalog/pages/Categories";
 import CreateProduct from "./features/products/pages/CreateProduct";
@@ -58,6 +59,7 @@ export default function BasicExample() {
         <Route path="/admin" element={<AdminLayout />}>
           {/* DASHBOARD */}
           <Route index element={<Dashboard />} />
+          <Route path="ai" element={<AdminAiPage />} />
           {/* ========================================
               PRODUCTS
           ======================================== */}

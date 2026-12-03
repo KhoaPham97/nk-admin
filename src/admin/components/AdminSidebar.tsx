@@ -13,6 +13,7 @@ import {
 
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import ChatIcon from "@mui/icons-material/Chat";
+import SmartToyIcon from "@mui/icons-material/SmartToy";
 import ImageIcon from "@mui/icons-material/Image";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
@@ -46,6 +47,7 @@ interface Props {
 
 const MENU_HELP: Record<string, string> = {
   "Dashboard": "Tổng hợp tình hình kinh doanh, doanh thu, tồn kho và các chỉ số hoạt động của cửa hàng.",
+  "AI Nhật Khang": "Trò chuyện với AI để phân tích tồn kho, doanh thu, đơn hàng và tình hình kinh doanh từ dữ liệu hệ thống.",
   "Chat": "Theo dõi và trả lời tin nhắn khách hàng từ các kênh được kết nối.",
   "Quản lý hình ảnh": "Tải lên, xem và quản lý hình ảnh sản phẩm đang sử dụng trong hệ thống.",
   "Đồng bộ Cloudinary": "Đưa ảnh sản phẩm lên Cloudinary và cập nhật đường dẫn ảnh trên hệ thống.",
@@ -97,6 +99,17 @@ const AdminSidebar = ({
           label: "Dashboard",
           icon: <DashboardIcon />,
           path: "/admin",
+        },
+      ],
+    },
+
+    {
+      title: "TRỢ LÝ AI",
+      items: [
+        {
+          label: "AI Nhật Khang",
+          icon: <SmartToyIcon />,
+          path: "/admin/ai",
         },
       ],
     },
