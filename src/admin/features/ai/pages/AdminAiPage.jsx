@@ -88,6 +88,37 @@ function buildBusinessContext(dataset) {
 
   const completed = orders.filter((order) => order.status === "completed" && order.stockDeducted === true);
   const revenue = completed.reduce((sum, order) => sum + getRevenue(order), 0);
+  const cnyRate = n(localStorage.getItem("CNY_VND_RATE")) || 3650;
+  let exactProfit = 0;
+  let exactProfitRevenue = 0;
+  let exactCostOrders = 0;
+  let unresolvedCostOrders = 0;
+  completed.forEach((order) => {
+    let orderCost = 0;
+    let orderComplete = true;
+    (Array.isArray(order.items) ? order.items : []).forEach((item) => {
+      const qty = Math.abs(n(item.qty));
+      if (qty <= 0) return;
+      const allocations = Array.isArray(item.batchAllocations) ? item.batchAllocations : [];
+      const allocatedQty = allocations.reduce((sum, allocation) => sum + Math.abs(n(allocation.qty)), 0);
+      const completeAllocations = allocations.length > 0 &&
+        allocatedQty === qty &&
+        allocations.every((allocation) => n(allocation.unitCost) > 0);
+      if (!completeAllocations) {
+        orderComplete = false;
+        return;
+      }
+      orderCost += allocations.reduce((sum, allocation) =>
+        sum + Math.abs(n(allocation.qty)) * n(allocation.unitCost) * cnyRate, 0);
+    });
+    if (orderComplete) {
+      exactProfit += getRevenue(order) - orderCost;
+      exactProfitRevenue += getRevenue(order);
+      exactCostOrders += 1;
+    } else {
+      unresolvedCostOrders += 1;
+    }
+  });
   const now = new Date();
   const monthKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
   const currentMonth = monthKey(now);
@@ -149,6 +180,12 @@ function buildBusinessContext(dataset) {
       orderStatusCounts: statusCounts,
       completedDeductedOrders: completed.length,
       completedRevenueAllTime: revenue,
+      profitFromOrdersWithCompleteBatchCostsOnly: exactProfit,
+      revenueCoveredByCompleteBatchCosts: exactProfitRevenue,
+      completedOrdersWithCompleteBatchCosts: exactCostOrders,
+      completedOrdersWithMissingOrIncompleteBatchCosts: unresolvedCostOrders,
+      cnyToVndRateUsed: cnyRate,
+      profitCalculationNote: "Lợi nhuận ở trên chỉ tính các đơn hoàn thành có phân bổ đủ số lượng vào lô và có unitCost đầy đủ; không đại diện toàn bộ lợi nhuận nếu còn đơn thiếu giá vốn.",
       currentMonth,
       currentMonthCompletedRevenue: currentMonthRevenue,
       previousMonth,
