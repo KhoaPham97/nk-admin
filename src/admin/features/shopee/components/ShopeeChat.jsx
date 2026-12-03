@@ -23,6 +23,8 @@ export default function ShopeeChat({ shops = [], selectedShopId = "", onShopChan
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
   const [error, setError] = useState("");
   const [lastSync, setLastSync] = useState(null);
   const [reviewTasks, setReviewTasks] = useState([]);
@@ -122,6 +124,51 @@ export default function ShopeeChat({ shops = [], selectedShopId = "", onShopChan
       if (!term) return true;
       return [item.buyerName, item.buyerId, item.preview, item.conversationId].some((value) => String(value || "").toLowerCase().includes(term));
     }), [conversations, query]);
+
+  const generateAiReply = async () => {
+    if (!active || aiLoading) return;
+    const isSellerMessage = (message) =>
+      message.senderType === "seller" ||
+      String(message.rawData?.from_shop_id || "") === String(selectedShopId);
+    const buyerMessages = messages.filter((message) => !isSellerMessage(message));
+    const latestBuyerMessage = buyerMessages[buyerMessages.length - 1];
+    const question = getMessageText(latestBuyerMessage);
+    if (!question) {
+      setAiError("Chưa tìm thấy nội dung tin nhắn của người mua để AI soạn trả lời.");
+      return;
+    }
+
+    setAiLoading(true);
+    setAiError("");
+    try {
+      const history = messages.slice(-12, -1).map((message) => ({
+        role: isSellerMessage(message) ? "assistant" : "user",
+        content: getMessageText(message),
+      })).filter((item) => item.content);
+      const prompt = [
+        "Bạn là nhân viên chăm sóc khách hàng của NHẬT KHANG BIKE.",
+        "Hãy soạn một câu trả lời tiếng Việt lịch sự, ngắn gọn, tự nhiên cho người mua trên Shopee.",
+        "Dựa đúng vào nội dung hội thoại; không tự bịa giá, tồn kho, mã giảm giá, thời gian giao hàng hoặc khả năng tương thích sản phẩm.",
+        "Nếu thiếu thông tin để kết luận, hãy hỏi khách cung cấp thêm thông tin. Không hứa hẹn điều chưa được xác nhận.",
+        "Chỉ trả về nội dung tin nhắn có thể gửi cho khách, không thêm lời giải thích."
+      ].join("\\n") + "\\n\\nKhách hàng: " + (active.buyerName || "Người mua") + "\\nTin nhắn mới nhất của khách: " + question;
+
+      const response = await fetch("https://nkbike-ai.phamdangkhoa0403.workers.dev/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: prompt, history }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error || data?.message || `AI trả về lỗi HTTP ${response.status}`);
+      const answer = data?.answer ?? data?.response ?? data?.result?.answer ?? data?.text ?? data?.message;
+      if (typeof answer !== "string" || !answer.trim()) throw new Error("AI chưa trả về nội dung trả lời.");
+      setDraft(answer.trim());
+    } catch (err) {
+      setAiError(err?.message || "Không thể kết nối AI để soạn câu trả lời.");
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const send = async (event) => {
     event.preventDefault();
@@ -246,15 +293,22 @@ export default function ShopeeChat({ shops = [], selectedShopId = "", onShopChan
               {!messages.length && <div className="sh-chat-empty-thread">Chưa có tin nhắn trong hội thoại này.</div>}
               <div ref={bottomRef}/>
             </div>
+            <div className="sh-chat-ai-row">
+              <button type="button" className="sh-chat-ai-button" onClick={generateAiReply} disabled={aiLoading || !messages.length}>
+                {aiLoading ? "AI đang soạn..." : "✨ AI soạn trả lời"}
+              </button>
+              <span>AI chỉ điền nội dung vào ô nháp, nhân viên kiểm tra rồi mới gửi</span>
+            </div>
+            {aiError && <div className="sh-chat-ai-error">{aiError}</div>}
             <form className="sh-chat-compose" onSubmit={send}>
-              <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Nhập tin nhắn trả lời..." rows={2} maxLength={5000}/>
+              <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Nhập hoặc chỉnh sửa câu trả lời..." rows={2} maxLength={5000}/>
               <button type="submit" disabled={!draft.trim() || sending}><Send size={17}/>{sending ? "Đang gửi" : "Gửi"}</button>
             </form>
             <div className="sh-chat-policy-note">Tin nhắn được gửi thủ công. Shopee có giới hạn số tin nhắn và điều kiện liên hệ người mua.</div>
           </> : <div className="sh-chat-welcome"><MessageCircle size={42}/><strong>Chọn một hội thoại</strong><span>Chọn khách hàng bên trái để xem và trả lời tin nhắn.</span></div>}
         </main>
       </div>
-      <div className="sh-chat-footnote">{currentShop ? `Đang làm việc với ${getName(currentShop)}` : "Chưa chọn gian hàng"} · Không sử dụng AI tự động trả lời.</div>
+      <div className="sh-chat-footnote">{currentShop ? `Đang làm việc với ${getName(currentShop)}` : "Chưa chọn gian hàng"} · AI hỗ trợ soạn nháp, không tự động gửi tin.</div>
     </section>
   );
 }
