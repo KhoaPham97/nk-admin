@@ -35,6 +35,7 @@ import RegisterForm from "./components/RegisterForm";
 import Account from "./features/account/pages/Account";
 import OrderSuccess from "./features/checkout/pages/OrderSuccess";
 import ChatWidget from "./components/ChatWidget";
+import NkAiChatWidget from "./components/NkAiChatWidget";
 import VehicleProductSearch from "./features/catalog/pages/VehicleProductSearch";
 import "react-toastify/dist/ReactToastify.css";
 // ================================
@@ -140,6 +141,7 @@ const CheckAccount = () => {
       <AnalyticsTracker />
       <AuthModal />
       <ChatWidget />
+      <NkAiChatWidget mode="storefront" />
     </>
   );
 };

@@ -4,6 +4,7 @@ import { Outlet } from "react-router-dom";
 import AdminSidebar from "../components/AdminSidebar";
 import AdminHeader from "../components/AdminHeader";
 import { useAuthSession } from "../../hooks/useAuthSession";
+import NkAiChatWidget from "../../components/NkAiChatWidget";
 
 const DRAWER_WIDTH = 260;
 const HEADER_HEIGHT = 64;
@@ -30,6 +31,8 @@ const AdminLayout = () => {
         color: "#172033",
       }}
     >
+      <NkAiChatWidget mode="admin" />
+
       {/* SIDEBAR */}
 
       <AdminSidebar
