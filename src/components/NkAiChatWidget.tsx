@@ -88,7 +88,8 @@ export default function NkAiChatWidget({ mode = "storefront" }: Props) {
           onClick={() => setOpen(true)}
           style={{
             position: "fixed",
-            right: isAdmin ? 24 : 98,
+            right: isAdmin ? 24 : "auto",
+            left: isAdmin ? "auto" : 24,
             bottom: 24,
             zIndex: 9998,
             width: 58,
@@ -111,7 +112,8 @@ export default function NkAiChatWidget({ mode = "storefront" }: Props) {
           aria-label={panelTitle}
           style={{
             position: "fixed",
-            right: 20,
+            right: isAdmin ? 20 : "auto",
+            left: isAdmin ? "auto" : 20,
             bottom: 20,
             zIndex: 10000,
             width: 370,
