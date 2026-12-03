@@ -2,6 +2,9 @@ import { FC, useEffect, useMemo, useRef, useState } from "react";
 
 import { io, Socket } from "socket.io-client";
 
+const AI_CHAT_URL = "https://nkbike-ai.phamdangkhoa0403.workers.dev";
+type AiChatMessage = { role: "user" | "assistant"; content: string };
+
 import {
   getOrCreateConversation,
   getMessages,
@@ -77,6 +80,9 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
   const [conversationId, setConversationId] = useState<string | null>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [chatMode, setChatMode] = useState<"ai" | "staff">("ai");
+  const [aiMessages, setAiMessages] = useState<AiChatMessage[]>([]);
+  const [aiSending, setAiSending] = useState(false);
 
   const [input, setInput] = useState("");
 
@@ -364,11 +370,51 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
   // ======================================================
 
   const handleSend = async () => {
-    if (!conversationId || !finalCustomerId || sending) {
+    const message = input.trim();
+
+    if (chatMode === "ai") {
+      if (!message || aiSending) return;
+
+      const productHint = product?.name
+        ? `\nSản phẩm khách đang xem: ${product.name}${product.code ? ` (mã ${product.code})` : ""}.`
+        : "";
+      const question = `${message}${productHint}`;
+      setAiMessages((current) => [...current, { role: "user", content: question }]);
+      setInput("");
+      setAiSending(true);
+      scrollToBottom();
+
+      try {
+        const response = await fetch(`${AI_CHAT_URL}/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: question, history: aiMessages }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data?.error || data?.message || `AI trả về lỗi HTTP ${response.status}`);
+        }
+        const answer = data?.answer ?? data?.response ?? data?.result?.answer ?? data?.text ?? data?.message;
+        if (typeof answer !== "string" || !answer.trim()) {
+          throw new Error("AI chưa trả về nội dung hợp lệ.");
+        }
+        setAiMessages((current) => [...current, { role: "assistant", content: answer.trim() }]);
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : "Không thể kết nối trợ lý AI.";
+        setAiMessages((current) => [...current, {
+          role: "assistant",
+          content: `Xin lỗi, hiện chưa thể kết nối AI (${detail}). Bạn có thể chuyển sang tab Nhân viên để được hỗ trợ.`,
+        }]);
+      } finally {
+        setAiSending(false);
+        scrollToBottom();
+      }
       return;
     }
 
-    const message = input.trim();
+    if (!conversationId || !finalCustomerId || sending) {
+      return;
+    }
 
     if (!message && selectedImages.length === 0 && !product?.productId) {
       return;
@@ -647,6 +693,11 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
             </button>
           </div>
 
+          <div style={{ display: "flex", gap: 6, padding: "9px 12px", background: "#fff", borderBottom: "1px solid #e5e7eb" }}>
+            <button type="button" onClick={() => setChatMode("ai")} style={{ flex: 1, border: 0, borderRadius: 9, padding: "8px 6px", background: chatMode === "ai" ? "#dbeafe" : "#f1f5f9", color: chatMode === "ai" ? "#1d4ed8" : "#475569", fontWeight: 700, cursor: "pointer", fontSize: 12 }}>✨ Hỏi AI</button>
+            <button type="button" onClick={() => setChatMode("staff")} style={{ flex: 1, border: 0, borderRadius: 9, padding: "8px 6px", background: chatMode === "staff" ? "#dbeafe" : "#f1f5f9", color: chatMode === "staff" ? "#1d4ed8" : "#475569", fontWeight: 700, cursor: "pointer", fontSize: 12 }}>💬 Nhân viên</button>
+          </div>
+
           {/* ==================================================
               MESSAGES
           ================================================== */}
@@ -659,6 +710,22 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
               background: "#f5f7fb",
             }}
           >
+            {chatMode === "ai" ? (
+              <>
+                <div style={{ maxWidth: "88%", background: "#fff", border: "1px solid #e2e8f0", borderRadius: "14px 14px 14px 4px", padding: "10px 12px", color: "#1e293b", fontSize: 13, lineHeight: 1.5, marginBottom: 10 }}>
+                  Xin chào! Tôi là trợ lý AI Nhật Khang Bike. Tôi có thể tư vấn phụ tùng xe đạp, xe điện, xe ba gác và giúp bạn chọn sản phẩm phù hợp. Nếu cần nhân viên hỗ trợ, hãy chuyển sang tab Nhân viên.
+                </div>
+                {aiMessages.map((item, index) => (
+                  <div key={index} style={{ display: "flex", justifyContent: item.role === "user" ? "flex-end" : "flex-start", marginBottom: 10 }}>
+                    <div style={{ maxWidth: "88%", whiteSpace: "pre-wrap", overflowWrap: "anywhere", background: item.role === "user" ? "#2563eb" : "#fff", color: item.role === "user" ? "#fff" : "#111827", border: item.role === "assistant" ? "1px solid #e2e8f0" : "none", borderRadius: item.role === "user" ? "15px 15px 4px 15px" : "15px 15px 15px 4px", padding: "9px 12px", fontSize: 13, lineHeight: 1.5 }}>
+                      {item.content}
+                    </div>
+                  </div>
+                ))}
+                {aiSending && <div style={{ fontSize: 12, color: "#64748b" }}>AI đang tư vấn...</div>}
+              </>
+            ) : (
+              <>
             {loading && (
               <div
                 style={{
@@ -865,6 +932,8 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
               </div>
             )}
 
+              </>
+            )}
             <div ref={messagesEndRef} />
           </div>
 
@@ -993,7 +1062,7 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
                     handleSend();
                   }
                 }}
-                placeholder="Nhập tin nhắn..."
+                placeholder={chatMode === "ai" ? "Hỏi AI về phụ tùng, cách chọn linh kiện..." : "Nhắn tin cho nhân viên..."}
                 rows={1}
                 style={{
                   flex: 1,
@@ -1012,7 +1081,7 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
                 type="button"
                 onClick={handleSend}
                 disabled={
-                  sending ||
+                  (chatMode === "ai" ? aiSending : sending) ||
                   (!input.trim() &&
                     selectedImages.length === 0 &&
                     !product?.productId)
@@ -1022,9 +1091,9 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
                   height: 38,
                   border: "none",
                   borderRadius: 10,
-                  background: sending ? "#94a3b8" : "#2563eb",
+                  background: (chatMode === "ai" ? aiSending : sending) ? "#94a3b8" : "#2563eb",
                   color: "#fff",
-                  cursor: sending ? "default" : "pointer",
+                  cursor: (chatMode === "ai" ? aiSending : sending) ? "default" : "pointer",
                   fontSize: 16,
                   flexShrink: 0,
                 }}
@@ -1040,7 +1109,7 @@ const ChatWidget: FC<ChatWidgetProps> = ({ customerId, customer, product }) => {
                 color: "#94a3b8",
               }}
             >
-              Enter để gửi • Shift + Enter xuống dòng
+              {chatMode === "ai" ? "AI tư vấn tự động • Enter để gửi" : "Nhân viên hỗ trợ • Enter để gửi"}
             </div>
           </div>
         </div>
