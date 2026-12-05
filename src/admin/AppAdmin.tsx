@@ -39,6 +39,7 @@ import ShopeeManagement from "./features/shopee/pages/ShopeeManagement";
 import TikTokManagement from "./features/tiktok/pages/TikTokManagement";
 import SkuManagement from "./features/products/pages/SkuManagement";
 import InventoryReservations from "./features/inventory/pages/InventoryReservations";
+import TaxManagement from "./features/tax/pages/TaxManagement";
 
 export default function BasicExample() {
   return (
@@ -102,6 +103,7 @@ export default function BasicExample() {
               SETTINGS
           ======================================== */}
           <Route path="settings" element={<AdminSettings />} />
+          <Route path="tax" element={<TaxManagement />} />
           {/* ========================================
               CHAT
           ======================================== */}

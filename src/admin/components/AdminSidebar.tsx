@@ -37,6 +37,7 @@ import LocalShippingIcon from "@mui/icons-material/LocalShipping";
 import ShoppingBagIcon from "@mui/icons-material/ShoppingBag";
 import { useLocation, useNavigate } from "react-router-dom";
 import PriceChangeIcon from "@mui/icons-material/PriceChange";
+import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import { PackageSearch, Barcode } from "lucide-react";
 interface Props {
   drawerWidth: number;
@@ -77,6 +78,7 @@ const MENU_HELP: Record<string, string> = {
   "Quản lý Shopee": "Quản lý kết nối Shopee, đơn hàng, sản phẩm, tồn kho và các chức năng đồng bộ.",
   "Quản lý TikTok Shop": "Kết nối TikTok Shop Open API, quản lý đơn hàng, sản phẩm, ánh xạ SKU, tồn kho và thống kê.",
   "Cài đặt": "Thiết lập các tùy chọn và cấu hình hoạt động của hệ thống.",
+  "Kê khai thuế": "Tổng hợp doanh thu, hoàn hàng, phí sàn và thuế khấu trừ; quản lý riêng hồ sơ cá nhân và công ty.",
 };
 
 const getMenuHelp = (label: string) =>
@@ -281,6 +283,13 @@ const AdminSidebar = ({
           icon: <StorefrontIcon />,
           path: "/admin/tiktok",
         },
+      ],
+    },
+
+    {
+      title: "TÀI CHÍNH & THUẾ",
+      items: [
+        { label: "Kê khai thuế", icon: <AccountBalanceIcon />, path: "/admin/tax" },
       ],
     },
 
