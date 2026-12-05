@@ -91,6 +91,35 @@ export default function TaxManagement() {
   const updateDraft = (id: string, values: Partial<TaxEntry>) =>
     setDrafts((current) => ({ ...current, [id]: { ...current[id], ...values } }));
 
+  const updateProfileDraft = (type: string, values: Partial<Profile>) =>
+    setProfileDrafts((current) => ({ ...current, [type]: { ...current[type], ...values } }));
+
+  const saveProfile = async (profile: Profile) => {
+    const draft = profileDrafts[profile.profileType] || {};
+    try {
+      const taxMethod = draft.taxMethod ?? profile.taxMethod;
+      const taxCode = draft.taxCode ?? profile.taxCode;
+      await apiClient.put(`/api/tax/profiles/${profile.profileType}`, {
+        displayName: draft.displayName ?? profile.displayName,
+        taxCode,
+        legalName: draft.legalName ?? profile.legalName,
+        taxMethod,
+        vatRatePercent: draft.vatRatePercent ?? profile.vatRatePercent,
+        pitRatePercent: draft.pitRatePercent ?? profile.pitRatePercent,
+        citRatePercent: draft.citRatePercent ?? profile.citRatePercent,
+        isConfigured: Boolean(taxCode && taxMethod !== "unconfigured"),
+      });
+      setProfileDrafts((current) => {
+        const next = { ...current };
+        delete next[profile.profileType];
+        return next;
+      });
+      await load();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Không lưu được cấu hình hồ sơ thuế.");
+    }
+  };
+
   const entries = (data?.entries || []).filter((entry) =>
     filter === "all" ? true : entry.profileType === filter
   );
