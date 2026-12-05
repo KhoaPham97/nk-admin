@@ -45,6 +45,18 @@ export default function TaxManagement() {
   const [filter, setFilter] = React.useState<ProfileType | "all">("all");
   const [drafts, setDrafts] = React.useState<Record<string, Partial<TaxEntry>>>({});
   const [profileDrafts, setProfileDrafts] = React.useState<Record<string, Partial<Profile>>>({});
+  const [misaStatus, setMisaStatus] = React.useState<any>(null);
+  const [misaStatusError, setMisaStatusError] = React.useState("");
+
+  React.useEffect(() => {
+    let active = true;
+    apiClient.get("/tax/misa/status")
+      .then((response) => { if (active) setMisaStatus(response.data); })
+      .catch((error: unknown) => {
+        if (active) setMisaStatusError(error instanceof Error ? error.message : "Không tải được trạng thái MISA.");
+      });
+    return () => { active = false; };
+  }, []);
 
   const load = React.useCallback(async () => {
     setLoading(true); setError("");
@@ -136,6 +148,42 @@ export default function TaxManagement() {
       </Stack>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {misaStatusError && <Alert severity="warning" sx={{ mb: 2 }}>Không đọc được trạng thái kết nối MISA: {misaStatusError}</Alert>}
+      {misaStatus && (
+        <Card sx={{ mb: 2, borderRadius: 3 }}>
+          <CardContent>
+            <Stack direction={{ xs: "column", md: "row" }} spacing={2} alignItems={{ md: "center" }} justifyContent="space-between">
+              <Box>
+                <Typography variant="h6" fontWeight={800}>Tích hợp MISA</Typography>
+                <Typography color="text.secondary" variant="body2">meInvoice và mTax · chữ ký số USB Token</Typography>
+              </Box>
+              <Stack direction="row" spacing={1} flexWrap="wrap">
+                <Chip color={misaStatus.meInvoice?.configured ? "success" : "warning"}
+                  label={misaStatus.meInvoice?.configured ? "Đã có cấu hình API" : "Thiếu thông tin API meInvoice"} />
+                <Chip color="info" label="mTax: ký tại máy tính bằng USB Token" />
+              </Stack>
+            </Stack>
+            <Grid container spacing={2} mt={0.5}>
+              <Grid item xs={12} md={6}>
+                <Alert severity={misaStatus.meInvoice?.configured ? "success" : "warning"}>
+                  <Typography fontWeight={700}>MISA meInvoice</Typography>
+                  {misaStatus.meInvoice?.configured
+                    ? "Đã khai báo đủ biến môi trường. Chưa xác thực kết nối MISA và chưa bật phát hành hóa đơn."
+                    : <>Còn thiếu: {(misaStatus.meInvoice?.missingConfiguration || []).map((item: any) => item.label).join(", ") || "cấu hình Backend"}.</>}
+                  <Typography variant="caption" display="block">Môi trường: {misaStatus.meInvoice?.environment || "chưa xác định"} · Phát hành thật đang khóa.</Typography>
+                </Alert>
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <Alert severity="info">
+                  <Typography fontWeight={700}>MISA mTax</Typography>
+                  Tờ khai sẽ được chuẩn bị tại nk-admin; người có thẩm quyền mở mTax trên máy Windows, cắm USB Token, ký bằng MISA KYSO và gửi. Sau đó cập nhật biên nhận vào nk-admin.
+                  <Typography variant="caption" display="block">Chưa bật tự động ký hoặc gửi tờ khai từ máy chủ.</Typography>
+                </Alert>
+              </Grid>
+            </Grid>
+          </CardContent>
+        </Card>
+      )}
       {data?.notice && <Alert severity="info" sx={{ mb: 2 }}>{data.notice}</Alert>}
 
       <Card sx={{ mb: 2, borderRadius: 3 }}>
