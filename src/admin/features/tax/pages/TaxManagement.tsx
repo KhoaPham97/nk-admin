@@ -49,7 +49,7 @@ export default function TaxManagement() {
   const load = React.useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const response = await apiClient.get("/api/tax/overview", { params: { from, to } });
+      const response = await apiClient.get("/tax/overview", { params: { from, to } });
       setData(response.data);
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "Không tải được dữ liệu thuế.";
@@ -62,7 +62,7 @@ export default function TaxManagement() {
   const sync = async () => {
     setSyncing(true); setError("");
     try {
-      await apiClient.post("/api/tax/sync");
+      await apiClient.post("/tax/sync");
       await load();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Đồng bộ nguồn dữ liệu thất bại.");
@@ -72,7 +72,7 @@ export default function TaxManagement() {
   const saveEntry = async (entry: TaxEntry) => {
     const draft = drafts[entry._id] || {};
     try {
-      await apiClient.patch(`/api/tax/entries/${entry._id}`, {
+      await apiClient.patch(`/tax/entries/${entry._id}`, {
         profileType: draft.profileType ?? entry.profileType,
         status: draft.status ?? entry.status,
         refundAmount: draft.refundAmount ?? entry.refundAmount,
@@ -99,7 +99,7 @@ export default function TaxManagement() {
     try {
       const taxMethod = draft.taxMethod ?? profile.taxMethod;
       const taxCode = draft.taxCode ?? profile.taxCode;
-      await apiClient.put(`/api/tax/profiles/${profile.profileType}`, {
+      await apiClient.put(`/tax/profiles/${profile.profileType}`, {
         displayName: draft.displayName ?? profile.displayName,
         taxCode,
         legalName: draft.legalName ?? profile.legalName,
