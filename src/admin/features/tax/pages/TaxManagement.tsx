@@ -4,7 +4,7 @@ import {
   FormControl, Grid, InputLabel, MenuItem, Select, Stack, Table, TableBody,
   TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from "@mui/material";
-import { Refresh, AccountBalance, Person, Business, Save } from "@mui/icons-material";
+import { Refresh, Person, Business, Save } from "@mui/icons-material";
 import apiClient from "../../../services/apiClient";
 
 type ProfileType = "individual" | "company" | "unassigned";
@@ -19,7 +19,7 @@ type Profile = {
   profileType: "individual" | "company"; displayName: string; taxCode: string;
   legalName: string; taxMethod: string; vatRatePercent: number | null;
   pitRatePercent: number | null; citRatePercent: number | null;
-  isConfigured: boolean;
+  isConfigured: boolean; taxCode: string; legalName: string; taxMethod: string;\n  vatRatePercent: number | null; pitRatePercent: number | null; citRatePercent: number | null;
   summary: { transactionCount: number; grossRevenue: number; refundAmount: number;
     netRevenue: number; withheldVat: number; withheldPit: number;
     platformFees: number; otherExpenses: number; needsReview: number; };
@@ -43,7 +43,7 @@ export default function TaxManagement() {
   });
   const [to, setTo] = React.useState(() => new Date().toISOString().slice(0, 10));
   const [filter, setFilter] = React.useState<ProfileType | "all">("all");
-  const [drafts, setDrafts] = React.useState<Record<string, Partial<TaxEntry>>>({});
+  const [drafts, setDrafts] = React.useState<Record<string, Partial<TaxEntry>>>({});\n  const [profileDrafts, setProfileDrafts] = React.useState<Record<string, Partial<Profile>>>({});
 
   const load = React.useCallback(async () => {
     setLoading(true); setError("");
@@ -142,8 +142,46 @@ export default function TaxManagement() {
                       <Grid item xs={6}><Typography variant="caption" color="text.secondary">Thuế GTGT sàn đã khấu trừ</Typography><Typography fontWeight={700}>{money(profile.summary.withheldVat)}</Typography></Grid>
                       <Grid item xs={6}><Typography variant="caption" color="text.secondary">Thuế TNCN sàn đã khấu trừ</Typography><Typography fontWeight={700}>{money(profile.summary.withheldPit)}</Typography></Grid>
                     </Grid>
+                    <Divider sx={{ my: 2 }} />
+                    <Typography fontWeight={700} mb={1}>Thông tin hồ sơ và phương pháp tính</Typography>
+                    {(() => {
+                      const draft = profileDrafts[profile.profileType] || {};
+                      const value = (key: keyof Profile) => draft[key] ?? profile[key];
+                      return <Grid container spacing={1.5}>
+                        <Grid item xs={12} sm={6}>
+                          <TextField fullWidth size="small" label="Mã số thuế" value={String(value("taxCode") || "")}
+                            onChange={(e) => updateProfileDraft(profile.profileType, { taxCode: e.target.value })} />
+                        </Grid>
+                        <Grid item xs={12} sm={6}>
+                          <FormControl fullWidth size="small">
+                            <InputLabel>Phương pháp tính</InputLabel>
+                            <Select label="Phương pháp tính" value={String(value("taxMethod") || "unconfigured")}
+                              onChange={(e) => updateProfileDraft(profile.profileType, { taxMethod: e.target.value })}>
+                              <MenuItem value="unconfigured">Chưa cấu hình</MenuItem>
+                              {isIndividual ? <MenuItem value="individual_revenue">Cá nhân – theo doanh thu</MenuItem> : null}
+                              {isIndividual ? <MenuItem value="individual_profit">Cá nhân – theo thu nhập</MenuItem> : null}
+                              {!isIndividual ? <MenuItem value="corporate">Doanh nghiệp – theo thu nhập chịu thuế</MenuItem> : null}
+                            </Select>
+                          </FormControl>
+                        </Grid>
+                        <Grid item xs={12} sm={4}>
+                          <TextField fullWidth size="small" type="number" label="Thuế GTGT (%)" value={value("vatRatePercent") ?? ""}
+                            onChange={(e) => updateProfileDraft(profile.profileType, { vatRatePercent: e.target.value === "" ? null : Number(e.target.value) })} />
+                        </Grid>
+                        {isIndividual ? <Grid item xs={12} sm={4}>
+                          <TextField fullWidth size="small" type="number" label="Thuế TNCN (%)" value={value("pitRatePercent") ?? ""}
+                            onChange={(e) => updateProfileDraft(profile.profileType, { pitRatePercent: e.target.value === "" ? null : Number(e.target.value) })} />
+                        </Grid> : <Grid item xs={12} sm={4}>
+                          <TextField fullWidth size="small" type="number" label="Thuế TNDN (%)" value={value("citRatePercent") ?? ""}
+                            onChange={(e) => updateProfileDraft(profile.profileType, { citRatePercent: e.target.value === "" ? null : Number(e.target.value) })} />
+                        </Grid>}
+                        <Grid item xs={12} sm={4} display="flex" alignItems="center">
+                          <Button fullWidth variant="outlined" startIcon={<Save />} onClick={() => saveProfile(profile)}>Lưu cấu hình</Button>
+                        </Grid>
+                      </Grid>;
+                    })()}
                     <Alert severity="warning" sx={{ mt: 2 }}>
-                      {profile.summary.needsReview} giao dịch cần đối soát. Chưa tính số thuế phải nộp khi hồ sơ chưa được cấu hình.
+                      {profile.summary.needsReview} giao dịch cần đối soát. Thuế suất do người quản trị khai báo theo hồ sơ pháp lý; hệ thống chưa tự suy đoán mức thuế.
                     </Alert>
                   </CardContent>
                 </Card>
