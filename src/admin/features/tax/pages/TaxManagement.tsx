@@ -19,7 +19,7 @@ type Profile = {
   profileType: "individual" | "company"; displayName: string; taxCode: string;
   legalName: string; taxMethod: string; vatRatePercent: number | null;
   pitRatePercent: number | null; citRatePercent: number | null;
-  isConfigured: boolean; taxCode: string; legalName: string; taxMethod: string;\n  vatRatePercent: number | null; pitRatePercent: number | null; citRatePercent: number | null;
+  isConfigured: boolean;
   summary: { transactionCount: number; grossRevenue: number; refundAmount: number;
     netRevenue: number; withheldVat: number; withheldPit: number;
     platformFees: number; otherExpenses: number; needsReview: number; };
