@@ -43,7 +43,8 @@ export default function TaxManagement() {
   });
   const [to, setTo] = React.useState(() => new Date().toISOString().slice(0, 10));
   const [filter, setFilter] = React.useState<ProfileType | "all">("all");
-  const [drafts, setDrafts] = React.useState<Record<string, Partial<TaxEntry>>>({});\n  const [profileDrafts, setProfileDrafts] = React.useState<Record<string, Partial<Profile>>>({});
+  const [drafts, setDrafts] = React.useState<Record<string, Partial<TaxEntry>>>({});
+  const [profileDrafts, setProfileDrafts] = React.useState<Record<string, Partial<Profile>>>({});
 
   const load = React.useCallback(async () => {
     setLoading(true); setError("");
