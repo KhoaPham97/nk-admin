@@ -5,7 +5,7 @@ import {
   TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from "@mui/material";
 import { Refresh, Person, Business, Save } from "@mui/icons-material";
-import apiClient from "../../../services/apiClient";
+import apiClient from "../../../../services/apiClient";
 
 type ProfileType = "individual" | "company" | "unassigned";
 type TaxEntry = {
