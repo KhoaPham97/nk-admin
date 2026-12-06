@@ -345,7 +345,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                       <Button size="small" color="warning" onClick={(event) => { event.stopPropagation(); openProductOrders(row, "RETURNED"); }}>{number(row.returnedRequestedQty)}</Button>
                     </TableCell>
                     <TableCell align="right">
-                      <Button size="small" color="success" onClick={(event) => { event.stopPropagation(); openProductOrders(row, "RETURNED"); }}>{number(row.returnedReceivedQty)}</Button>
+                      <Button size="small" color="success" onClick={(event) => { event.stopPropagation(); openProductOrders(row, "RETURN_RECEIVED"); }}>{number(row.returnedReceivedQty)}</Button>
                     </TableCell>
                     <TableCell align="right">
                       <Button size="small" color="warning" onClick={(event) => { event.stopPropagation(); openProductOrders(row, "DELIVERY_FAILED"); }}>{number(row.deliveryFailedQty)}</Button>
@@ -392,7 +392,8 @@ export default function OrderOutcomeStats({ selectedShopId }) {
             >
               <MenuItem value="ALL">Tất cả đơn</MenuItem>
               <MenuItem value="CANCELLED">Đơn hủy</MenuItem>
-              <MenuItem value="RETURNED">Trả hàng</MenuItem>
+              <MenuItem value="RETURNED">Yêu cầu trả hàng</MenuItem>
+              <MenuItem value="RETURN_RECEIVED">Đã nhận hàng hoàn</MenuItem>
               <MenuItem value="REFUNDED">Hoàn tiền</MenuItem>
               <MenuItem value="DELIVERY_FAILED">Giao thất bại</MenuItem>
             </TextField>
