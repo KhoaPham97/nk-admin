@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "../../../../services/apiClient.js";
 import {
   Alert, Box, Button, Card, CardContent, Grid, Stack, TextField, Typography,
-  Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper
+  Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper,
+  Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TablePagination, Chip
 } from "@mui/material";
 import { Refresh } from "@mui/icons-material";
 import {
@@ -56,6 +57,18 @@ export default function OrderOutcomeStats({ selectedShopId }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // Product -> order detail modal
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [detailRows, setDetailRows] = useState([]);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailPage, setDetailPage] = useState(0);
+  const [detailTotal, setDetailTotal] = useState(0);
+  const [detailStatus, setDetailStatus] = useState("ALL");
+  const [detailSearchInput, setDetailSearchInput] = useState("");
+  const [detailKeyword, setDetailKeyword] = useState("");
+  const detailPageSize = 20;
+
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -75,6 +88,66 @@ export default function OrderOutcomeStats({ selectedShopId }) {
   }, [fromDate, toDate, selectedShopId]);
 
   useEffect(() => { if (selectedShopId) load(); }, [load, selectedShopId]);
+
+  const loadProductOrderDetails = useCallback(async (
+    product,
+    { page = detailPage, status = detailStatus, keyword = detailKeyword } = {},
+  ) => {
+    if (!product || !selectedShopId) return;
+    setDetailLoading(true);
+    try {
+      const response = await axios.get(`${API_URL}/products/orders`, {
+        params: {
+          shopId: selectedShopId,
+          fromDate,
+          toDate,
+          itemId: product.itemId || undefined,
+          modelId: product.modelId || undefined,
+          productId: product.productId || undefined,
+          itemSku: product.itemSku || undefined,
+          status: status === "ALL" ? undefined : status,
+          keyword: keyword || undefined,
+          page: page + 1,
+          limit: detailPageSize,
+        },
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      setDetailRows(response.data?.data || []);
+      setDetailTotal(Number(response.data?.pagination?.total || 0));
+    } catch (err) {
+      setDetailRows([]);
+      setDetailTotal(0);
+      setError(err?.response?.data?.message || "Không thể tải chi tiết đơn hàng của sản phẩm.");
+    } finally {
+      setDetailLoading(false);
+    }
+  }, [selectedShopId, fromDate, toDate, detailPage, detailStatus, detailKeyword]);
+
+  useEffect(() => {
+    if (detailOpen && selectedProduct) loadProductOrderDetails(selectedProduct);
+  }, [detailOpen, selectedProduct, detailPage, detailStatus, detailKeyword, loadProductOrderDetails]);
+
+  const openProductOrders = (product, status = "ALL") => {
+    setSelectedProduct(product);
+    setDetailStatus(status);
+    setDetailPage(0);
+    setDetailSearchInput("");
+    setDetailKeyword("");
+    setDetailRows([]);
+    setDetailTotal(0);
+    setDetailOpen(true);
+  };
+
+  const submitDetailSearch = () => {
+    setDetailPage(0);
+    setDetailKeyword(detailSearchInput.trim());
+  };
+
+  const closeProductOrders = () => {
+    setDetailOpen(false);
+    setSelectedProduct(null);
+    setDetailRows([]);
+  };
 
   const provinceChart = useMemo(() => (data.provinceStats || [])
     .map((row) => ({
@@ -222,6 +295,9 @@ export default function OrderOutcomeStats({ selectedShopId }) {
       <Card elevation={0} sx={{ border: "1px solid #e5eaf2", borderRadius: 2.5, mt: 1.5 }}>
         <CardContent sx={{ p: { xs: 1, sm: 2 } }}>
           <Typography fontWeight={800} fontSize={15} sx={{ mb: 1 }}>Chi tiết số lượng theo sản phẩm</Typography>
+          <Typography color="text.secondary" fontSize={11} sx={{ mb: 1 }}>
+            Nhấn tên sản phẩm hoặc số lượng để xem các đơn hàng cấu thành số liệu. Sản phẩm có trả/hoàn/hủy nhiều được ưu tiên hiển thị trước.
+          </Typography>
           <TableContainer component={Paper} elevation={0} sx={{ maxHeight: 440 }}>
             <Table size="small" stickyHeader>
               <TableHead>
@@ -229,26 +305,51 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                   <TableCell>Sản phẩm</TableCell>
                   <TableCell align="right">Đã đặt</TableCell>
                   <TableCell align="right">Bị hủy</TableCell>
-                  <TableCell align="right">Yêu cầu trả</TableCell>
+                  <TableCell align="right">Yêu cầu trả/hoàn</TableCell>
                   <TableCell align="right">Đã nhận</TableCell>
                   <TableCell align="right">Giao thất bại</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {(data.productStats || []).slice().sort((a, b) =>
-                  (Number(b.cancelledQty || 0) + Number(b.returnedRequestedQty || 0)) -
-                  (Number(a.cancelledQty || 0) + Number(a.returnedRequestedQty || 0))
-                ).map((row) => (
-                  <TableRow key={row.key || row.itemId}>
+                {(data.productStats || []).slice().sort((a, b) => {
+                  const totalA = Number(a.cancelledQty || 0) + Number(a.returnedRequestedQty || 0);
+                  const totalB = Number(b.cancelledQty || 0) + Number(b.returnedRequestedQty || 0);
+                  return totalB - totalA ||
+                    Number(b.returnedRequestedQty || 0) - Number(a.returnedRequestedQty || 0) ||
+                    Number(b.cancelledQty || 0) - Number(a.cancelledQty || 0);
+                }).map((row) => (
+                  <TableRow
+                    key={row.key || `${row.itemId}-${row.modelId}`}
+                    hover
+                    sx={{ cursor: "pointer" }}
+                    onClick={() => openProductOrders(row)}
+                  >
                     <TableCell sx={{ minWidth: 190 }}>
-                      <Typography fontSize={12} fontWeight={600}>{row.productName || "Sản phẩm chưa có tên"}</Typography>
+                      <Button
+                        variant="text"
+                        size="small"
+                        onClick={(event) => { event.stopPropagation(); openProductOrders(row); }}
+                        sx={{ p: 0, minWidth: 0, justifyContent: "flex-start", textAlign: "left", textTransform: "none", fontWeight: 700 }}
+                      >
+                        {row.productName || "Sản phẩm chưa có tên"}
+                      </Button>
                       <Typography fontSize={10} color="text.secondary">{row.modelName || row.itemSku || row.itemId}</Typography>
                     </TableCell>
-                    <TableCell align="right">{number(row.orderedQty)}</TableCell>
-                    <TableCell align="right">{number(row.cancelledQty)}</TableCell>
-                    <TableCell align="right">{number(row.returnedRequestedQty)}</TableCell>
-                    <TableCell align="right">{number(row.returnedReceivedQty)}</TableCell>
-                    <TableCell align="right">{number(row.deliveryFailedQty)}</TableCell>
+                    <TableCell align="right">
+                      <Button size="small" onClick={(event) => { event.stopPropagation(); openProductOrders(row, "ALL"); }}>{number(row.orderedQty)}</Button>
+                    </TableCell>
+                    <TableCell align="right">
+                      <Button size="small" color="error" onClick={(event) => { event.stopPropagation(); openProductOrders(row, "CANCELLED"); }}>{number(row.cancelledQty)}</Button>
+                    </TableCell>
+                    <TableCell align="right">
+                      <Button size="small" color="warning" onClick={(event) => { event.stopPropagation(); openProductOrders(row, "RETURNED"); }}>{number(row.returnedRequestedQty)}</Button>
+                    </TableCell>
+                    <TableCell align="right">
+                      <Button size="small" color="success" onClick={(event) => { event.stopPropagation(); openProductOrders(row, "RETURN_RECEIVED"); }}>{number(row.returnedReceivedQty)}</Button>
+                    </TableCell>
+                    <TableCell align="right">
+                      <Button size="small" color="warning" onClick={(event) => { event.stopPropagation(); openProductOrders(row, "DELIVERY_FAILED"); }}>{number(row.deliveryFailedQty)}</Button>
+                    </TableCell>
                   </TableRow>
                 ))}
                 {!(data.productStats || []).length && (
@@ -258,10 +359,117 @@ export default function OrderOutcomeStats({ selectedShopId }) {
             </Table>
           </TableContainer>
           <Typography color="text.secondary" fontSize={10} sx={{ mt: 1 }}>
-            Đơn hủy được tính theo trạng thái CANCELLED. Hàng trả tách số lượng yêu cầu và thực nhận. Giao thất bại lấy từ các phiếu DELIVERY_FAILED; số đơn, số kiện và số lượng sản phẩm được thống kê riêng, không cộng trùng vào đơn hủy/trả.
+            Đơn hủy được tính theo trạng thái CANCELLED. Hàng trả tách số lượng yêu cầu và thực nhận. Giao thất bại lấy từ phiếu DELIVERY_FAILED, không cộng trùng vào đơn hủy/trả.
           </Typography>
         </CardContent>
       </Card>
+
+      <Dialog open={detailOpen} onClose={closeProductOrders} fullWidth maxWidth="lg">
+        <DialogTitle sx={{ pb: 1 }}>
+          <Typography fontWeight={800}>Chi tiết đơn hàng theo sản phẩm</Typography>
+          <Typography fontSize={12} color="text.secondary">
+            {selectedProduct?.productName || "Sản phẩm"} · {selectedProduct?.modelName || selectedProduct?.itemSku || selectedProduct?.itemId || ""}
+          </Typography>
+        </DialogTitle>
+        <DialogContent dividers>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 1.5 }}>
+            <TextField
+              size="small"
+              label="Tìm mã đơn hàng"
+              value={detailSearchInput}
+              onChange={(event) => setDetailSearchInput(event.target.value)}
+              onKeyDown={(event) => { if (event.key === "Enter") submitDetailSearch(); }}
+              fullWidth
+            />
+            <Button variant="contained" onClick={submitDetailSearch}>Tìm</Button>
+            <TextField
+              select
+              size="small"
+              label="Trạng thái"
+              value={detailStatus}
+              onChange={(event) => { setDetailPage(0); setDetailStatus(event.target.value); }}
+              sx={{ minWidth: { sm: 190 } }}
+            >
+              <MenuItem value="ALL">Tất cả đơn</MenuItem>
+              <MenuItem value="CANCELLED">Đơn hủy</MenuItem>
+              <MenuItem value="RETURNED">Yêu cầu trả hàng</MenuItem>
+              <MenuItem value="RETURN_RECEIVED">Đã nhận hàng hoàn</MenuItem>
+              <MenuItem value="REFUNDED">Hoàn tiền</MenuItem>
+              <MenuItem value="DELIVERY_FAILED">Giao thất bại</MenuItem>
+            </TextField>
+          </Stack>
+          {detailLoading && <Typography color="text.secondary" fontSize={12} sx={{ mb: 1 }}>Đang tải đơn hàng...</Typography>}
+          <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 480 }}>
+            <Table size="small" stickyHeader>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Mã đơn / Ngày đặt</TableCell>
+                  <TableCell>Phân loại / SKU</TableCell>
+                  <TableCell align="right">SL đặt</TableCell>
+                  <TableCell align="right">Đơn giá</TableCell>
+                  <TableCell align="right">Thành tiền</TableCell>
+                  <TableCell align="right">SL yêu cầu trả</TableCell>
+                  <TableCell align="right">SL thực nhận</TableCell>
+                  <TableCell align="right">SL hủy</TableCell>
+                  <TableCell align="right">SL giao thất bại</TableCell>
+                  <TableCell>Trạng thái</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {detailRows.map((order) => (
+                  <TableRow key={order.orderSn}>
+                    <TableCell sx={{ minWidth: 150 }}>
+                      <Typography fontSize={12} fontWeight={700}>{order.orderSn}</Typography>
+                      <Typography fontSize={10} color="text.secondary">
+                        {order.createTime ? new Date(order.createTime).toLocaleString("vi-VN") : "—"}
+                      </Typography>
+                    </TableCell>
+                    <TableCell sx={{ minWidth: 130 }}>
+                      <Typography fontSize={11}>{order.modelName || "Mặc định"}</Typography>
+                      <Typography fontSize={10} color="text.secondary">{order.itemSku || "Không có SKU"}</Typography>
+                    </TableCell>
+                    <TableCell align="right">{number(order.quantity)}</TableCell>
+                    <TableCell align="right">{number(order.unitPrice)} ₫</TableCell>
+                    <TableCell align="right">{number(order.totalPrice)} ₫</TableCell>
+                    <TableCell align="right">
+                      <Typography fontSize={12}>{number(order.returnedRequestedQty)}</Typography>
+                      {order.refundAmount > 0 && <Typography fontSize={10} color="success.main">Hoàn {number(order.refundAmount)} ₫</Typography>}
+                    </TableCell>
+                    <TableCell align="right">{number(order.returnedReceivedQty)}</TableCell>
+                    <TableCell align="right">{number(order.cancelledQty)}</TableCell>
+                    <TableCell align="right">{number(order.deliveryFailedQty)}</TableCell>
+                    <TableCell sx={{ minWidth: 130 }}>
+                      <Chip
+                        size="small"
+                        color={order.status === "CANCELLED" ? "error" : order.status === "REFUNDED" ? "success" : order.status === "RETURNED" ? "warning" : order.status === "DELIVERY_FAILED" ? "warning" : "default"}
+                        label={order.status}
+                      />
+                      {order.returnSns?.length > 0 && (
+                        <Typography fontSize={9} color="text.secondary" sx={{ mt: .25 }}>{order.returnSns.join(", ")}</Typography>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {!detailLoading && !detailRows.length && (
+                  <TableRow><TableCell colSpan={10} align="center">Không tìm thấy đơn hàng phù hợp.</TableCell></TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+          <TablePagination
+            component="div"
+            count={detailTotal}
+            page={detailPage}
+            onPageChange={(_event, page) => setDetailPage(page)}
+            rowsPerPage={detailPageSize}
+            rowsPerPageOptions={[detailPageSize]}
+            labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closeProductOrders}>Đóng</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }
