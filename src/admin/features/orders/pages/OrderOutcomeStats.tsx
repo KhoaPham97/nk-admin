@@ -407,8 +407,10 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                   <TableCell align="right">SL đặt</TableCell>
                   <TableCell align="right">Đơn giá</TableCell>
                   <TableCell align="right">Thành tiền</TableCell>
-                  <TableCell align="right">SL trả/hoàn</TableCell>
+                  <TableCell align="right">SL yêu cầu trả</TableCell>
+                  <TableCell align="right">SL thực nhận</TableCell>
                   <TableCell align="right">SL hủy</TableCell>
+                  <TableCell align="right">SL giao thất bại</TableCell>
                   <TableCell>Trạng thái</TableCell>
                 </TableRow>
               </TableHead>
@@ -432,7 +434,9 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                       <Typography fontSize={12}>{number(order.returnedRequestedQty)}</Typography>
                       {order.refundAmount > 0 && <Typography fontSize={10} color="success.main">Hoàn {number(order.refundAmount)} ₫</Typography>}
                     </TableCell>
+                    <TableCell align="right">{number(order.returnedReceivedQty)}</TableCell>
                     <TableCell align="right">{number(order.cancelledQty)}</TableCell>
+                    <TableCell align="right">{number(order.deliveryFailedQty)}</TableCell>
                     <TableCell sx={{ minWidth: 130 }}>
                       <Chip
                         size="small"
@@ -446,7 +450,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                   </TableRow>
                 ))}
                 {!detailLoading && !detailRows.length && (
-                  <TableRow><TableCell colSpan={8} align="center">Không tìm thấy đơn hàng phù hợp.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={10} align="center">Không tìm thấy đơn hàng phù hợp.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
