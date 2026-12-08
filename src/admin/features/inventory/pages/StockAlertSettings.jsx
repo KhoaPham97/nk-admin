@@ -75,7 +75,7 @@ export default function StockAlertSettings() {
   const visibleRows = useMemo(() => rows.filter((row) => {
     const config = configs[row.key];
     if (filter === "configured") return Boolean(config);
-    if (filter === "low") return row.qty - row.reserved <= Number(config?.threshold ?? -1);
+    if (filter === "low") return row.qty - row.reserved <= Number(config?.threshold ?? 50);
     return true;
   }), [rows, configs, filter]);
 
@@ -86,7 +86,7 @@ export default function StockAlertSettings() {
 
   const save = async (row) => {
     const config = configs[row.key] || {};
-    const threshold = Number(config.threshold);
+    const threshold = Number(config.threshold ?? 50);
     if (!Number.isInteger(threshold) || threshold < 0) {
       setError(`Vui lòng nhập ngưỡng là số nguyên không âm cho ${row.title}.`);
       return;
@@ -127,7 +127,7 @@ export default function StockAlertSettings() {
       <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} spacing={2} sx={{ mb: 3 }}>
         <Box>
           <Typography variant="h5" fontWeight={850}>Cảnh báo tồn kho thấp</Typography>
-          <Typography color="text.secondary" variant="body2">Thiết lập ngưỡng riêng cho từng sản phẩm hoặc biến thể.</Typography>
+          <Typography color="text.secondary" variant="body2">Mặc định báo khi tồn khả dụng còn từ 50 trở xuống; có thể chỉnh ngưỡng riêng cho từng sản phẩm hoặc biến thể.</Typography>
         </Box>
         <Stack direction="row" spacing={1}>
           <Button variant="outlined" startIcon={<WarningAmber />} onClick={runPreview}>Kiểm tra ngay</Button>
@@ -174,7 +174,8 @@ export default function StockAlertSettings() {
           {visibleRows.map((row) => {
             const config = configs[row.key] || {};
             const available = Math.max(0, row.qty - row.reserved);
-            const isLow = config.threshold !== undefined && available <= Number(config.threshold);
+            const effectiveThreshold = Number(config.threshold ?? 50);
+            const isLow = available <= effectiveThreshold;
             return <Card key={row.key} variant="outlined" sx={{ borderColor: isLow ? "warning.main" : "divider" }}>
               <CardContent sx={{ p: { xs: 1.5, sm: 2 }, "&:last-child": { pb: 2 } }}>
                 <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }}>
@@ -189,7 +190,7 @@ export default function StockAlertSettings() {
                       <Chip size="small" color={isLow ? "warning" : "default"} label={`Khả dụng: ${available}`} />
                     </Stack>
                   </Box>
-                  <TextField size="small" type="number" label="Báo khi còn ≤" value={config.threshold ?? ""} onChange={(e) => updateConfig(row.key, { threshold: e.target.value })} inputProps={{ min: 0, step: 1 }} sx={{ width: { xs: "100%", sm: 135 } }} />
+                  <TextField size="small" type="number" label="Báo khi còn ≤" value={config.threshold ?? 50} onChange={(e) => updateConfig(row.key, { threshold: e.target.value })} inputProps={{ min: 0, step: 1 }} sx={{ width: { xs: "100%", sm: 135 } }} />
                   <Stack direction="row" alignItems="center" spacing={0.5}>
                     <Typography variant="caption" color="text.secondary">Bật</Typography>
                     <Switch checked={config.enabled !== false} onChange={(e) => updateConfig(row.key, { enabled: e.target.checked })} />
