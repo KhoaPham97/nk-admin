@@ -124,7 +124,7 @@ export default function StockAlertSettings() {
       </Stack>
 
       {zalo && <Alert severity="warning" sx={{ mb: 2 }}>
-        <strong>Zalo chưa sẵn sàng:</strong> Chưa có Zalo OA và chưa cấu hình được kênh gửi tin nhóm. Hệ thống sẽ ghi nhận cảnh báo ở lịch sử, không giả lập trạng thái đã gửi.
+        <strong>Zalo chưa sẵn sàng:</strong> Cần tạo Zalo OA, bật Nhóm chat GMF, cấp quyền gửi tin nhóm cho ứng dụng và khai báo ZALO_OA_ACCESS_TOKEN cùng ZALO_GROUP_ID trên backend. Khi chưa đủ cấu hình, cảnh báo sẽ được lưu ở trạng thái chờ, không giả lập đã gửi.
       </Alert>}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
