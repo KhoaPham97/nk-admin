@@ -37,6 +37,8 @@ export default function StockAlertSettings() {
   const [error, setError] = useState("");
   const [preview, setPreview] = useState([]);
   const [filter, setFilter] = useState("all");
+  const [testingZalo, setTestingZalo] = useState(false);
+  const [testResult, setTestResult] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -110,6 +112,16 @@ export default function StockAlertSettings() {
     } catch (e) { setError(e?.response?.data?.message || "Không thể kiểm tra tồn kho."); }
   };
 
+  const testZalo = async () => {
+    setTestingZalo(true); setTestResult(""); setError("");
+    try {
+      const response = await apiClient.post("/stock-alerts/test-zalo");
+      setTestResult(response?.data?.message || "Đã gửi tin nhắn thử tới nhóm Zalo.");
+    } catch (e) {
+      setError(e?.response?.data?.message || "Gửi tin thử thất bại. Kiểm tra cấu hình Zalo OA trên backend.");
+    } finally { setTestingZalo(false); }
+  };
+
   return (
     <Box sx={{ maxWidth: 1500, mx: "auto", pb: 5 }}>
       <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} spacing={2} sx={{ mb: 3 }}>
@@ -119,6 +131,7 @@ export default function StockAlertSettings() {
         </Box>
         <Stack direction="row" spacing={1}>
           <Button variant="outlined" startIcon={<WarningAmber />} onClick={runPreview}>Kiểm tra ngay</Button>
+          <Button variant="outlined" startIcon={<NotificationsActive />} onClick={testZalo} disabled={testingZalo || !zalo?.configured}>{testingZalo ? "Đang gửi..." : "Gửi tin Zalo thử"}</Button>
           <Button variant="contained" startIcon={<Refresh />} onClick={load} disabled={loading}>Làm mới</Button>
         </Stack>
       </Stack>
@@ -127,6 +140,7 @@ export default function StockAlertSettings() {
         <strong>Zalo chưa sẵn sàng:</strong> Cần tạo Zalo OA, bật Nhóm chat GMF, cấp quyền gửi tin nhóm cho ứng dụng và khai báo ZALO_OA_ACCESS_TOKEN cùng ZALO_GROUP_ID trên backend. Khi chưa đủ cấu hình, cảnh báo sẽ được lưu ở trạng thái chờ, không giả lập đã gửi.
       </Alert>}
       {zalo?.configured && <Alert severity="success" sx={{ mb: 2 }}>Đã khai báo token OA và ID nhóm GMF trên backend. Hệ thống sẽ gửi cảnh báo khi tồn khả dụng chạm ngưỡng.</Alert>}\n      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {testResult && <Alert severity="success" sx={{ mb: 2 }}>{testResult}</Alert>}
 
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
         <Grid item xs={12} md={4}>
