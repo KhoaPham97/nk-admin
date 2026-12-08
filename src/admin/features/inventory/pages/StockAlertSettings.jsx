@@ -123,10 +123,10 @@ export default function StockAlertSettings() {
         </Stack>
       </Stack>
 
-      {zalo && <Alert severity="warning" sx={{ mb: 2 }}>
+      {zalo && !zalo.configured && <Alert severity="warning" sx={{ mb: 2 }}>
         <strong>Zalo chưa sẵn sàng:</strong> Cần tạo Zalo OA, bật Nhóm chat GMF, cấp quyền gửi tin nhóm cho ứng dụng và khai báo ZALO_OA_ACCESS_TOKEN cùng ZALO_GROUP_ID trên backend. Khi chưa đủ cấu hình, cảnh báo sẽ được lưu ở trạng thái chờ, không giả lập đã gửi.
       </Alert>}
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {zalo?.configured && <Alert severity="success" sx={{ mb: 2 }}>Đã khai báo token OA và ID nhóm GMF trên backend. Hệ thống sẽ gửi cảnh báo khi tồn khả dụng chạm ngưỡng.</Alert>}\n      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
       <Grid container spacing={1.5} sx={{ mb: 2 }}>
         <Grid item xs={12} md={4}>
