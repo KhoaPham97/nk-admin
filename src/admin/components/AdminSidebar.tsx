@@ -209,6 +209,11 @@ const AdminSidebar = ({
           path: "/admin/inventory",
         },
         {
+          label: "Cảnh báo tồn kho",
+          icon: <NotificationsActiveIcon />,
+          path: "/admin/inventory-alerts",
+        },
+        {
           label: "Quản lý giá vốn",
           icon: <PriceChangeIcon />,
           path: "/admin/cost-management",
