@@ -39,6 +39,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import PriceChangeIcon from "@mui/icons-material/PriceChange";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import { PackageSearch, Barcode } from "lucide-react";
+import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
 interface Props {
   drawerWidth: number;
   mobileOpen: boolean;
@@ -64,6 +65,7 @@ const MENU_HELP: Record<string, string> = {
   "Báo giá sản phẩm": "Chọn sản phẩm để tạo báo giá gửi khách hàng.",
   "Quản lý SKU": "Tra cứu và quản lý mã SKU, mã biến thể để nhận diện chính xác từng phiên bản sản phẩm.",
   "Tổng quan tồn kho": "Xem số lượng tồn, hàng giữ chỗ và tình hình kho hiện tại.",
+  "Cảnh báo tồn kho": "Thiết lập ngưỡng cảnh báo theo sản phẩm hoặc biến thể và xem lịch sử cảnh báo.",
   "Quản lý giá vốn": "Theo dõi và cập nhật giá vốn sản phẩm, phục vụ tính lợi nhuận.",
   "Nhập kho": "Ghi nhận hàng nhập, số lượng, biến thể, giá vốn và thông tin lô nhập.",
   "Quản lý lô hàng": "Theo dõi từng lô nhập, số lượng còn lại, giá vốn và mã Variant; có thể chỉnh sửa thông tin lô.",

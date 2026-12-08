@@ -39,6 +39,7 @@ import ShopeeManagement from "./features/shopee/pages/ShopeeManagement";
 import TikTokManagement from "./features/tiktok/pages/TikTokManagement";
 import SkuManagement from "./features/products/pages/SkuManagement";
 import InventoryReservations from "./features/inventory/pages/InventoryReservations";
+import StockAlertSettings from "./features/inventory/pages/StockAlertSettings";
 import TaxManagement from "./features/tax/pages/TaxManagement";
 
 export default function BasicExample() {
@@ -96,6 +97,7 @@ export default function BasicExample() {
               INVENTORY
           ======================================== */}
           <Route path="inventory" element={<Inventory />} />
+          <Route path="inventory-alerts" element={<StockAlertSettings />} />
           <Route path="inventory/import" element={<InventoryImport />} />
           <Route path="inventory-history" element={<InventoryHistory />} />
           <Route path="inventory-receipts" element={<InventoryReceipts />} />
