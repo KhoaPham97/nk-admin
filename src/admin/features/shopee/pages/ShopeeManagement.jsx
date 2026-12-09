@@ -91,8 +91,8 @@ const MENU_ITEMS = [
   },
   {
     id: "outcome-stats",
-    label: "Thống kê hủy & trả",
-    description: "Số đơn và số lượng sản phẩm hủy, trả",
+    label: "Thống kê kết quả đơn",
+    description: "Đơn giao thành công, hủy, trả và giao thất bại",
     icon: BarChart3,
   },
   {
