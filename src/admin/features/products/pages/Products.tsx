@@ -293,6 +293,16 @@ const Products = () => {
   const getAvailableQty = (variant: Variant) =>
     Math.max(0, (Number(variant.qty) || 0) - getReservedQty(variant));
 
+  // Số khả dụng của sản phẩm = tổng tồn các biến thể - tổng đang giữ.
+  // Luôn tính theo từng biến thể để không lấy nhầm product.qty cũ.
+  const getProductAvailableQty = (product: Product) => {
+    const variants = Array.isArray(product.variants) ? product.variants : [];
+    if (variants.length > 0) {
+      return variants.reduce((sum, variant) => sum + getAvailableQty(variant), 0);
+    }
+    return Math.max(0, Number(product.qty ?? product.stock) || 0);
+  };
+
   // =====================================================
   // LOAD VEHICLES
   // =====================================================
@@ -783,7 +793,7 @@ const Products = () => {
   const hiddenCount = products.length - visibleCount;
 
   const inStockCount = products.filter(
-    (product) => Number(product.qty) > 0,
+    (product) => getProductAvailableQty(product) > 0,
   ).length;
 
   // =====================================================
@@ -1150,7 +1160,7 @@ const Products = () => {
             >
               {products.map((product) => {
                 const active = selectedProduct?._id === product._id;
-                const qty = Number(product.qty) || 0;
+                const availableQty = getProductAvailableQty(product);
 
                 return (
                   <ListItemButton
@@ -1249,8 +1259,8 @@ const Products = () => {
                       >
                         <Chip
                           size="small"
-                          label={`Tồn: ${qty}`}
-                          color={qty > 0 ? "success" : "error"}
+                          label={`Khả dụng: ${availableQty.toLocaleString("vi-VN")}`}
+                          color={availableQty > 0 ? "success" : "error"}
                           sx={{
                             height: 21,
                             fontSize: 10.5,
