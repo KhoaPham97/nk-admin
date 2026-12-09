@@ -867,6 +867,9 @@ const InventoryReservations = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [reconcileDialogOpen, setReconcileDialogOpen] = useState(false);
+  const [reconcilePreview, setReconcilePreview] = useState(null);
+  const [reconcileBusy, setReconcileBusy] = useState(false);
 
   // Dialog chi tiết đơn
   const [orderDialogOpen, setOrderDialogOpen] = useState(false);
@@ -943,6 +946,34 @@ const InventoryReservations = () => {
     setPage(1);
   }, [search, source, type]);
 
+  const handlePreviewReconcile = async () => {
+    setReconcileBusy(true);
+    setError("");
+    try {
+      const response = await api.post(`${API_URL}/reconcile`, { apply: false });
+      setReconcilePreview(response?.data || null);
+      setReconcileDialogOpen(true);
+    } catch (err) {
+      setError(err?.response?.data?.message || err?.message || "Không thể kiểm tra dữ liệu giữ hàng.");
+    } finally {
+      setReconcileBusy(false);
+    }
+  };
+
+  const handleApplyReconcile = async () => {
+    setReconcileBusy(true);
+    setError("");
+    try {
+      const response = await api.post(`${API_URL}/reconcile`, { apply: true });
+      setReconcilePreview(response?.data || null);
+      await loadData(true);
+    } catch (err) {
+      setError(err?.response?.data?.message || err?.message || "Không thể cập nhật dữ liệu giữ hàng.");
+    } finally {
+      setReconcileBusy(false);
+    }
+  };
+
   const handleToggleProduct = (productId) => {
     setExpandedProduct((current) => (current === productId ? null : productId));
   };
@@ -1017,21 +1048,31 @@ const InventoryReservations = () => {
           </Typography>
         </Box>
 
-        <Button
-          variant="outlined"
-          startIcon={
-            refreshing ? (
-              <CircularProgress size={16} />
-            ) : (
-              <RefreshCw size={17} />
-            )
-          }
-          onClick={() => loadData(true)}
-          disabled={loading || refreshing}
-          className="ir-refresh-button"
-        >
-          Làm mới
-        </Button>
+        <Stack direction="row" spacing={1} flexWrap="wrap">
+          <Button
+            variant="contained"
+            color="warning"
+            startIcon={
+              reconcileBusy ? <CircularProgress size={16} color="inherit" /> : <PackageSearch size={17} />
+            }
+            onClick={handlePreviewReconcile}
+            disabled={loading || refreshing || reconcileBusy}
+            className="ir-refresh-button"
+          >
+            Đối soát hàng giữ
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={
+              refreshing ? <CircularProgress size={16} /> : <RefreshCw size={17} />
+            }
+            onClick={() => loadData(true)}
+            disabled={loading || refreshing || reconcileBusy}
+            className="ir-refresh-button"
+          >
+            Làm mới
+          </Button>
+        </Stack>
       </Box>
 
       {error && (
@@ -1466,6 +1507,104 @@ const InventoryReservations = () => {
           cộng hai loại này vào phép tính trừ tồn lần thứ hai.
         </Typography>
       </Box>
+
+      <Dialog
+        open={reconcileDialogOpen}
+        onClose={() => !reconcileBusy && setReconcileDialogOpen(false)}
+        fullWidth
+        maxWidth="md"
+      >
+        <DialogTitle>Đối soát số lượng hàng đang giữ</DialogTitle>
+        <DialogContent dividers>
+          {!reconcilePreview ? (
+            <CircularProgress />
+          ) : (
+            <Stack spacing={2}>
+              <Alert severity="info">
+                Đối chiếu với đơn Website đang giữ và Shopee item.reservedQty.
+                Tồn vật lý, số đã bán và số lượng nhập kho không bị thay đổi.
+              </Alert>
+              <Grid container spacing={1}>
+                <Grid item xs={6} md={3}>
+                  <Typography variant="caption" color="text.secondary">Sản phẩm quét</Typography>
+                  <Typography fontWeight={800}>{formatNumber(reconcilePreview.summary?.productsScanned)}</Typography>
+                </Grid>
+                <Grid item xs={6} md={3}>
+                  <Typography variant="caption" color="text.secondary">Sản phẩm lệch</Typography>
+                  <Typography fontWeight={800}>{formatNumber(reconcilePreview.summary?.productsChanged)}</Typography>
+                </Grid>
+                <Grid item xs={6} md={3}>
+                  <Typography variant="caption" color="text.secondary">Biến thể cần sửa</Typography>
+                  <Typography fontWeight={800}>{formatNumber(reconcilePreview.summary?.variantsChanged)}</Typography>
+                </Grid>
+                <Grid item xs={6} md={3}>
+                  <Typography variant="caption" color="text.secondary">Dòng giữ Shopee</Typography>
+                  <Typography fontWeight={800}>{formatNumber(reconcilePreview.summary?.shopeeReservationLines)}</Typography>
+                </Grid>
+              </Grid>
+              {reconcilePreview.summary?.batchesSkipped && (
+                <Alert severity="warning">
+                  Có đơn Website thiếu phân bổ lô. Hệ thống không tự sửa bộ đếm lô để tránh ghi đè dữ liệu chưa đủ căn cứ.
+                </Alert>
+              )}
+              {reconcilePreview.changes?.length ? (
+                <TableContainer sx={{ maxHeight: 360 }}>
+                  <Table size="small" stickyHeader>
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>Sản phẩm</TableCell>
+                        <TableCell>Mã biến thể</TableCell>
+                        <TableCell align="right">Đang lưu</TableCell>
+                        <TableCell align="right">Theo đơn</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {reconcilePreview.changes.flatMap((product) =>
+                        (product.variants || []).map((variant) => (
+                          <TableRow key={`${product.productId}-${variant.variantCode}`}>
+                            <TableCell>{product.title}</TableCell>
+                            <TableCell>{variant.variantCode || variant.variantName || "Mặc định"}</TableCell>
+                            <TableCell align="right">{formatNumber(variant.oldReservedQty)}</TableCell>
+                            <TableCell align="right"><strong>{formatNumber(variant.newReservedQty)}</strong></TableCell>
+                          </TableRow>
+                        )),
+                      )}
+                      {reconcilePreview.changes.filter((product) =>
+                        product.oldProductReservedQty !== product.newProductReservedQty,
+                      ).map((product) => (
+                        <TableRow key={`${product.productId}-product-counter`}>
+                          <TableCell>{product.title}</TableCell>
+                          <TableCell>Tổng sản phẩm</TableCell>
+                          <TableCell align="right">{formatNumber(product.oldProductReservedQty)}</TableCell>
+                          <TableCell align="right"><strong>{formatNumber(product.newProductReservedQty)}</strong></TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              ) : (
+                <Alert severity="success">Không phát hiện bộ đếm hàng giữ bị lệch.</Alert>
+              )}
+              {reconcilePreview.unmatched?.length > 0 && (
+                <Alert severity="error">
+                  Có {formatNumber(reconcilePreview.unmatched.length)} dòng Shopee đang giữ nhưng thiếu mã ghép. Cần xử lý mapping trước.
+                </Alert>
+              )}
+            </Stack>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setReconcileDialogOpen(false)} disabled={reconcileBusy}>Đóng</Button>
+          <Button
+            variant="contained"
+            color="warning"
+            onClick={handleApplyReconcile}
+            disabled={reconcileBusy || !reconcilePreview || reconcilePreview.applied || (reconcilePreview.unmatched?.length || 0) > 0}
+          >
+            {reconcileBusy ? "Đang xử lý..." : "Áp dụng sửa bộ đếm"}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* DIALOG CHI TIẾT ĐƠN */}
       <OrderDetailDialog
