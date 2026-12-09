@@ -229,7 +229,7 @@ const AdminSidebar = ({
           path: "/admin/inventory-batches",
         },
         {
-          label: "Sản phẩm đang giữ",
+          label: "Sản phẩm đang được giữ hàng",
           path: "/admin/inventory/reservations",
           icon: <PackageSearch />,
         },
