@@ -154,11 +154,12 @@ export default function OrderOutcomeStats({ selectedShopId }) {
       name: row.province || "Không xác định",
       cancelled: Number(row.cancelledOrders) || 0,
       returned: Number(row.returnedOrders) || 0,
+      successful: Number(row.successfulOrders) || 0,
       deliveryFailed: Number(row.deliveryFailedOrders ?? row.deliveryFailedCases) || 0,
       rate: Number(row.outcomeRate) || 0,
       total: Number(row.totalOrders) || 0,
     }))
-    .sort((a, b) => (b.cancelled + b.returned + b.deliveryFailed) - (a.cancelled + a.returned + a.deliveryFailed))
+    .sort((a, b) => (b.cancelled + b.returned + b.successful + b.deliveryFailed) - (a.cancelled + a.returned + a.successful + a.deliveryFailed))
     .slice(0, 10), [data.provinceStats]);
 
   const productChart = useMemo(() => (data.productStats || [])
@@ -166,12 +167,13 @@ export default function OrderOutcomeStats({ selectedShopId }) {
       name: row.productName || "Sản phẩm chưa có tên",
       cancelledQty: Number(row.cancelledQty) || 0,
       returnedRequestedQty: Number(row.returnedRequestedQty) || 0,
+      successfulQty: Number(row.successfulQty) || 0,
       returnedReceivedQty: Number(row.returnedReceivedQty) || 0,
       deliveryFailedQty: Number(row.deliveryFailedQty) || 0,
       returnRate: Number(row.returnRate) || 0,
       netSoldQty: Number(row.netSoldQty) || 0,
     }))
-    .sort((a, b) => (b.cancelledQty + b.returnedRequestedQty + b.deliveryFailedQty) - (a.cancelledQty + a.returnedRequestedQty + a.deliveryFailedQty))
+    .sort((a, b) => (b.cancelledQty + b.returnedRequestedQty + b.successfulQty + b.deliveryFailedQty) - (a.cancelledQty + a.returnedRequestedQty + a.successfulQty + a.deliveryFailedQty))
     .slice(0, 10), [data.productStats]);
 
   const totals = data.totals || {};
@@ -180,8 +182,8 @@ export default function OrderOutcomeStats({ selectedShopId }) {
     <Box sx={{ p: { xs: 1.25, sm: 2.25 }, bgcolor: "#f6f8fc", minHeight: "100%" }}>
       <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} spacing={1} sx={{ mb: 1.5 }}>
         <Box>
-          <Typography variant="h6" fontWeight={800} color="#172033">Thống kê hủy & trả hàng</Typography>
-          <Typography color="text.secondary" fontSize={12}>Dữ liệu riêng của gian hàng đang chọn · Phân biệt số đơn và số lượng sản phẩm</Typography>
+          <Typography variant="h6" fontWeight={800} color="#172033">Thống kê kết quả đơn hàng</Typography>
+          <Typography color="text.secondary" fontSize={12}>Theo dõi đơn giao thành công, đơn hủy, đơn trả và giao thất bại theo thời gian và sản phẩm</Typography>
         </Box>
         <Button size="small" startIcon={<Refresh />} variant="outlined" onClick={load} disabled={loading}>Làm mới</Button>
       </Stack>
@@ -210,6 +212,9 @@ export default function OrderOutcomeStats({ selectedShopId }) {
         </Grid>
         <Grid item xs={6} md={3}>
           <StatCard label="Đơn trả hàng" value={number(totals.returnedOrders)} sub={`Tỷ lệ ${percent(data.returnRate)}`} accent="#7651c9" />
+        </Grid>
+        <Grid item xs={6} md={3}>
+          <StatCard label="Đơn giao thành công" value={number(totals.successfulOrders)} sub={`SL sản phẩm: ${number(totals.deliveredSuccessfullyQty)}`} accent="#13866c" />
         </Grid>
         <Grid item xs={6} md={3}>
           <StatCard label="SL sản phẩm bị hủy" value={number(totals.cancelledQty)} sub={`Đặt ${number(totals.orderedQty)} sản phẩm`} accent="#d45b35" />
@@ -241,19 +246,20 @@ export default function OrderOutcomeStats({ selectedShopId }) {
 
       <Grid container spacing={1.5}>
         <Grid item xs={12}>
-          <ChartCard title="Hủy, trả & giao thất bại theo tỉnh/thành" subtitle="10 tỉnh/thành có số đơn hủy, trả hoặc giao thất bại nhiều nhất">
+          <ChartCard title="Kết quả đơn hàng theo tỉnh/thành" subtitle="So sánh số đơn giao thành công, hủy, trả và giao thất bại · Tối đa 10 tỉnh/thành nổi bật">
             {provinceChart.length ? (
-              <Box sx={{ width: "100%", height: Math.max(500, provinceChart.length * 58) }}>
+              <Box sx={{ width: "100%", height: Math.max(560, provinceChart.length * 68) }}>
                 <ResponsiveContainer>
                   <BarChart data={provinceChart} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                     <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
                     <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 12 }} />
-                    <Tooltip formatter={(value, name) => [number(value), name === "cancelled" ? "Đơn hủy" : name === "returned" ? "Đơn trả" : "Đơn giao thất bại"]} />
-                    <Legend formatter={(value) => value === "cancelled" ? "Đơn hủy" : value === "returned" ? "Đơn trả" : "Đơn giao thất bại"} wrapperStyle={{ fontSize: 11 }} />
+                    <Tooltip formatter={(value, name) => [number(value), name === "cancelled" ? "Đơn hủy" : name === "returned" ? "Đơn trả" : name === "successful" ? "Giao thành công" : "Giao thất bại"]} />
+                    <Legend formatter={(value) => value === "cancelled" ? "Đơn hủy" : value === "returned" ? "Đơn trả" : value === "successful" ? "Giao thành công" : "Giao thất bại"} wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="cancelled" name="cancelled" stackId="outcome" fill="#e2764b" radius={[0, 3, 3, 0]} />
                     <Bar dataKey="returned" name="returned" stackId="outcome" fill="#8064c8" radius={[0, 3, 3, 0]} />
                     <Bar dataKey="deliveryFailed" name="deliveryFailed" stackId="outcome" fill="#d69a35" radius={[0, 3, 3, 0]} />
+                    <Bar dataKey="successful" name="successful" stackId="outcome" fill="#249b75" radius={[0, 3, 3, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </Box>
@@ -268,20 +274,21 @@ export default function OrderOutcomeStats({ selectedShopId }) {
           </ChartCard>
         </Grid>
 
-        <Grid item xs={12} lg={6}>
-          <ChartCard title="Sản phẩm có số lượng hoàn cao" subtitle="10 sản phẩm có số lượng nhận hoàn nhiều nhất">
+        <Grid item xs={12}>
+          <ChartCard title="Kết quả theo sản phẩm" subtitle="So sánh số lượng sản phẩm giao thành công, bị hủy, yêu cầu trả và giao thất bại · 10 sản phẩm phát sinh nhiều nhất">
             {productChart.length ? (
-              <Box sx={{ width: "100%", height: Math.max(500, productChart.length * 58) }}>
+              <Box sx={{ width: "100%", height: Math.max(600, productChart.length * 72) }}>
                 <ResponsiveContainer>
                   <BarChart data={productChart} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                     <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
                     <YAxis type="category" dataKey="name" width={220} tick={{ fontSize: 12 }} tickFormatter={(value) => value.length > 36 ? `${value.slice(0, 36)}…` : value} />
-                    <Tooltip formatter={(value, name) => [number(value), name === "cancelledQty" ? "SL hủy" : name === "returnedRequestedQty" ? "SL yêu cầu trả" : "SL giao thất bại"]} labelFormatter={(label) => label} />
+                    <Tooltip formatter={(value, name) => [number(value), name === "cancelledQty" ? "SL hủy" : name === "returnedRequestedQty" ? "SL yêu cầu trả" : name === "successfulQty" ? "SL giao thành công" : "SL giao thất bại"]} labelFormatter={(label) => label} />
                     <Legend formatter={(value) => value === "cancelledQty" ? "SL hủy" : "SL yêu cầu trả"} wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="cancelledQty" name="cancelledQty" fill="#e2764b" radius={[0, 3, 3, 0]} />
                     <Bar dataKey="returnedRequestedQty" name="returnedRequestedQty" fill="#3987c9" radius={[0, 3, 3, 0]} />
                     <Bar dataKey="deliveryFailedQty" name="deliveryFailedQty" fill="#d69a35" radius={[0, 3, 3, 0]} />
+                    <Bar dataKey="successfulQty" name="successfulQty" fill="#249b75" radius={[0, 3, 3, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </Box>
@@ -294,7 +301,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
 
       <Card elevation={0} sx={{ border: "1px solid #e5eaf2", borderRadius: 2.5, mt: 1.5 }}>
         <CardContent sx={{ p: { xs: 1, sm: 2 } }}>
-          <Typography fontWeight={800} fontSize={15} sx={{ mb: 1 }}>Chi tiết số lượng theo sản phẩm</Typography>
+          <Typography fontWeight={800} fontSize={15} sx={{ mb: 1 }}>Đối chiếu số lượng theo sản phẩm</Typography>
           <Typography color="text.secondary" fontSize={11} sx={{ mb: 1 }}>
             Nhấn tên sản phẩm hoặc số lượng để xem các đơn hàng cấu thành số liệu. Sản phẩm có trả/hoàn/hủy nhiều được ưu tiên hiển thị trước.
           </Typography>
@@ -304,6 +311,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                 <TableRow>
                   <TableCell>Sản phẩm</TableCell>
                   <TableCell align="right">Đã đặt</TableCell>
+                  <TableCell align="right">Giao thành công</TableCell>
                   <TableCell align="right">Bị hủy</TableCell>
                   <TableCell align="right">Yêu cầu trả/hoàn</TableCell>
                   <TableCell align="right">Đã nhận</TableCell>
@@ -339,6 +347,9 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                       <Button size="small" onClick={(event) => { event.stopPropagation(); openProductOrders(row, "ALL"); }}>{number(row.orderedQty)}</Button>
                     </TableCell>
                     <TableCell align="right">
+                      <Button size="small" color="success" onClick={(event) => { event.stopPropagation(); openProductOrders(row, "COMPLETED"); }}>{number(row.successfulQty)}</Button>
+                    </TableCell>
+                    <TableCell align="right">
                       <Button size="small" color="error" onClick={(event) => { event.stopPropagation(); openProductOrders(row, "CANCELLED"); }}>{number(row.cancelledQty)}</Button>
                     </TableCell>
                     <TableCell align="right">
@@ -353,13 +364,13 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                   </TableRow>
                 ))}
                 {!(data.productStats || []).length && (
-                  <TableRow><TableCell colSpan={6} align="center">Không có dữ liệu sản phẩm.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} align="center">Không có dữ liệu sản phẩm.</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
           </TableContainer>
           <Typography color="text.secondary" fontSize={10} sx={{ mt: 1 }}>
-            Đơn hủy được tính theo trạng thái CANCELLED. Hàng trả tách số lượng yêu cầu và thực nhận. Giao thất bại lấy từ phiếu DELIVERY_FAILED, không cộng trùng vào đơn hủy/trả.
+            Đơn giao thành công được tính theo trạng thái COMPLETED/DELIVERED. Đơn hủy theo CANCELLED. Hàng trả tách số lượng yêu cầu và thực nhận. Giao thất bại lấy từ phiếu DELIVERY_FAILED, không cộng trùng vào đơn hủy/trả.
           </Typography>
         </CardContent>
       </Card>
@@ -391,6 +402,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
               sx={{ minWidth: { sm: 190 } }}
             >
               <MenuItem value="ALL">Tất cả đơn</MenuItem>
+              <MenuItem value="COMPLETED">Đơn giao thành công</MenuItem>
               <MenuItem value="CANCELLED">Đơn hủy</MenuItem>
               <MenuItem value="RETURNED">Yêu cầu trả hàng</MenuItem>
               <MenuItem value="RETURN_RECEIVED">Đã nhận hàng hoàn</MenuItem>
