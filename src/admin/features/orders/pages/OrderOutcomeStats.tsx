@@ -56,6 +56,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [chartLimit, setChartLimit] = useState("ALL");
 
   // Product -> order detail modal
   const [detailOpen, setDetailOpen] = useState(false);
@@ -160,7 +161,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
       total: Number(row.totalOrders) || 0,
     }))
     .sort((a, b) => (b.cancelled + b.returned + b.successful + b.deliveryFailed) - (a.cancelled + a.returned + a.successful + a.deliveryFailed))
-    .slice(0, 10), [data.provinceStats]);
+    .slice(0, chartLimit === "ALL" ? undefined : Number(chartLimit)), [data.provinceStats, chartLimit]);
 
   const productChart = useMemo(() => (data.productStats || [])
     .map((row) => ({
@@ -174,7 +175,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
       netSoldQty: Number(row.netSoldQty) || 0,
     }))
     .sort((a, b) => (b.cancelledQty + b.returnedRequestedQty + b.successfulQty + b.deliveryFailedQty) - (a.cancelledQty + a.returnedRequestedQty + a.successfulQty + a.deliveryFailedQty))
-    .slice(0, 10), [data.productStats]);
+    .slice(0, chartLimit === "ALL" ? undefined : Number(chartLimit)), [data.productStats, chartLimit]);
 
   const totals = data.totals || {};
 
@@ -244,9 +245,24 @@ export default function OrderOutcomeStats({ selectedShopId }) {
       )}
       {loading && <Typography color="text.secondary" fontSize={12} sx={{ mb: 1 }}>Đang cập nhật dữ liệu...</Typography>}
 
+      <Card elevation={0} sx={{ border: "1px solid #e5eaf2", borderRadius: 2.5, mb: 1.5 }}>
+        <CardContent sx={{ p: "10px 12px !important" }}>
+          <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "center" }} justifyContent="space-between" spacing={1}>
+            <Typography fontWeight={700} fontSize={13}>Số lượng hiển thị trên mỗi biểu đồ</Typography>
+            <TextField select size="small" value={chartLimit} onChange={(event) => setChartLimit(event.target.value)} sx={{ minWidth: 150 }}>
+              <MenuItem value="ALL">Tất cả</MenuItem>
+              <MenuItem value="10">10 mục</MenuItem>
+              <MenuItem value="25">25 mục</MenuItem>
+              <MenuItem value="50">50 mục</MenuItem>
+              <MenuItem value="100">100 mục</MenuItem>
+            </TextField>
+          </Stack>
+        </CardContent>
+      </Card>
+
       <Grid container spacing={1.5}>
         <Grid item xs={12}>
-          <ChartCard title="Kết quả đơn hàng theo tỉnh/thành" subtitle="So sánh số đơn giao thành công, hủy, trả và giao thất bại · Tối đa 10 tỉnh/thành nổi bật">
+          <ChartCard title="Kết quả đơn hàng theo tỉnh/thành" subtitle={`So sánh số đơn giao thành công, hủy, trả và giao thất bại · ${provinceChart.length} tỉnh/thành đang hiển thị`}>
             {provinceChart.length ? (
               <Box sx={{ width: "100%", height: Math.max(560, provinceChart.length * 68) }}>
                 <ResponsiveContainer>
@@ -275,7 +291,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
         </Grid>
 
         <Grid item xs={12}>
-          <ChartCard title="Kết quả theo sản phẩm" subtitle="So sánh số lượng sản phẩm giao thành công, bị hủy, yêu cầu trả và giao thất bại · 10 sản phẩm phát sinh nhiều nhất">
+          <ChartCard title="Kết quả theo sản phẩm" subtitle={`So sánh số lượng sản phẩm giao thành công, bị hủy, yêu cầu trả và giao thất bại · ${productChart.length} sản phẩm đang hiển thị`}>
             {productChart.length ? (
               <Box sx={{ width: "100%", height: Math.max(600, productChart.length * 72) }}>
                 <ResponsiveContainer>
