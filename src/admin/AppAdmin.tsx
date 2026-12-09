@@ -135,7 +135,7 @@ export default function BasicExample() {
           <Route path="/admin/tiktok" element={<TikTokManagement />} />
           <Route path="/admin/sku" element={<SkuManagement />} />
           <Route
-            path="/admin/inventory/reservations"
+            path="inventory/reservations"
             element={<InventoryReservations />}
           />
         </Route>
