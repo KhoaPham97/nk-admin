@@ -256,10 +256,10 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                     <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 12 }} />
                     <Tooltip formatter={(value, name) => [number(value), name === "cancelled" ? "Đơn hủy" : name === "returned" ? "Đơn trả" : name === "successful" ? "Giao thành công" : "Giao thất bại"]} />
                     <Legend formatter={(value) => value === "cancelled" ? "Đơn hủy" : value === "returned" ? "Đơn trả" : value === "successful" ? "Giao thành công" : "Giao thất bại"} wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="cancelled" name="cancelled" stackId="outcome" fill="#e2764b" radius={[0, 3, 3, 0]} />
-                    <Bar dataKey="returned" name="returned" stackId="outcome" fill="#8064c8" radius={[0, 3, 3, 0]} />
-                    <Bar dataKey="deliveryFailed" name="deliveryFailed" stackId="outcome" fill="#d69a35" radius={[0, 3, 3, 0]} />
-                    <Bar dataKey="successful" name="successful" stackId="outcome" fill="#249b75" radius={[0, 3, 3, 0]} />
+                    <Bar dataKey="cancelled" name="cancelled" fill="#e2764b" radius={[0, 3, 3, 0]} />
+                    <Bar dataKey="returned" name="returned" fill="#8064c8" radius={[0, 3, 3, 0]} />
+                    <Bar dataKey="deliveryFailed" name="deliveryFailed" fill="#d69a35" radius={[0, 3, 3, 0]} />
+                    <Bar dataKey="successful" name="successful" fill="#249b75" radius={[0, 3, 3, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </Box>
@@ -268,7 +268,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
             )}
             {provinceChart.length > 0 && (
               <Typography color="text.secondary" fontSize={10} sx={{ mt: .5 }}>
-                Tỷ lệ hủy + trả được tính trên tổng đơn của từng tỉnh/thành.
+                Các nhóm là số liệu độc lập; đơn giao thành công vẫn có thể phát sinh yêu cầu trả hàng sau đó.
               </Typography>
             )}
           </ChartCard>
@@ -284,7 +284,7 @@ export default function OrderOutcomeStats({ selectedShopId }) {
                     <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
                     <YAxis type="category" dataKey="name" width={220} tick={{ fontSize: 12 }} tickFormatter={(value) => value.length > 36 ? `${value.slice(0, 36)}…` : value} />
                     <Tooltip formatter={(value, name) => [number(value), name === "cancelledQty" ? "SL hủy" : name === "returnedRequestedQty" ? "SL yêu cầu trả" : name === "successfulQty" ? "SL giao thành công" : "SL giao thất bại"]} labelFormatter={(label) => label} />
-                    <Legend formatter={(value) => value === "cancelledQty" ? "SL hủy" : "SL yêu cầu trả"} wrapperStyle={{ fontSize: 11 }} />
+                    <Legend formatter={(value) => value === "cancelledQty" ? "SL hủy" : value === "returnedRequestedQty" ? "SL yêu cầu trả" : value === "successfulQty" ? "SL giao thành công" : "SL giao thất bại"} wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="cancelledQty" name="cancelledQty" fill="#e2764b" radius={[0, 3, 3, 0]} />
                     <Bar dataKey="returnedRequestedQty" name="returnedRequestedQty" fill="#3987c9" radius={[0, 3, 3, 0]} />
                     <Bar dataKey="deliveryFailedQty" name="deliveryFailedQty" fill="#d69a35" radius={[0, 3, 3, 0]} />
