@@ -131,7 +131,7 @@ const ProductCard: FC<ProductCardProps> = (product) => {
       const availableQty = getAvailableQty(
         variant.qty ?? variant.stock,
         variant.reservedQty,
-      variant.availableQty,
+        variant.availableQty,
       );
 
       return availableQty > 0;
@@ -253,12 +253,12 @@ const ProductCard: FC<ProductCardProps> = (product) => {
       return getAvailableQty(
         selectedVariant.qty ?? selectedVariant.stock,
         selectedVariant.reservedQty,
-      selectedVariant.availableQty,
+        selectedVariant.availableQty,
       );
     }
 
     return getAvailableQty(product.qty, product.reservedQty, product.availableQty);
-  }, [selectedVariant, product.qty, product.reservedQty]);
+  }, [selectedVariant, product.qty, product.reservedQty, product.availableQty]);
 
   const isInStock = stock > 0;
 
@@ -719,7 +719,7 @@ const ProductCard: FC<ProductCardProps> = (product) => {
                     const variantQty = getAvailableQty(
                       variant.qty ?? variant.stock,
                       variant.reservedQty,
-                    variant.availableQty,
+                      variant.availableQty,
                     );
 
                     const isSelected = index === selectedVariantIndex;
