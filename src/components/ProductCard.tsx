@@ -249,7 +249,7 @@ const ProductCard: FC<ProductCardProps> = (product) => {
       );
     }
 
-    return getAvailableQty(product.qty, product.reservedQty);
+    return getAvailableQty(product.qty, product.reservedQty, product.availableQty);
   }, [selectedVariant, product.qty, product.reservedQty]);
 
   const isInStock = stock > 0;
