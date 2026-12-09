@@ -37,6 +37,7 @@ interface Variant {
   sku?: string;
   unitCost?: number | string;
   reservedQty?: number | string;
+  availableQty?: number | string;
 
   image?: string;
   thumbnail?: string;
@@ -52,6 +53,7 @@ interface ProductCardProps extends Product {
 
   variants?: Variant[];
   reservedQty?: number | string;
+  availableQty?: number | string;
   soldQty?: number | string;
   soldCount?: number | string;
 }
@@ -97,10 +99,14 @@ const ProductCard: FC<ProductCardProps> = (product) => {
   const getAvailableQty = (
     qty: number | string | undefined,
     reservedQty: number | string | undefined,
+    availableQty?: number | string,
   ) => {
+    if (availableQty !== undefined && availableQty !== null) {
+      return Math.max(0, Number(availableQty) || 0);
+    }
+
     const total = Number(qty) || 0;
     const reserved = Number(reservedQty) || 0;
-
     return Math.max(0, total - reserved);
   };
   /* =======================================================
@@ -125,6 +131,7 @@ const ProductCard: FC<ProductCardProps> = (product) => {
       const availableQty = getAvailableQty(
         variant.qty ?? variant.stock,
         variant.reservedQty,
+      variant.availableQty,
       );
 
       return availableQty > 0;
@@ -246,6 +253,7 @@ const ProductCard: FC<ProductCardProps> = (product) => {
       return getAvailableQty(
         selectedVariant.qty ?? selectedVariant.stock,
         selectedVariant.reservedQty,
+      selectedVariant.availableQty,
       );
     }
 
@@ -300,6 +308,7 @@ const ProductCard: FC<ProductCardProps> = (product) => {
     const variantQty = getAvailableQty(
       variant.qty ?? variant.stock,
       variant.reservedQty,
+    variant.availableQty,
     );
     if (variantQty <= 0) {
       toast.info("Phân loại này hiện đã hết hàng");
@@ -332,6 +341,7 @@ const ProductCard: FC<ProductCardProps> = (product) => {
     const variantStock = getAvailableQty(
       selectedVariant.qty ?? selectedVariant.stock,
       selectedVariant.reservedQty,
+    selectedVariant.availableQty,
     );
 
     if (variantStock <= 0) {
@@ -709,6 +719,7 @@ const ProductCard: FC<ProductCardProps> = (product) => {
                     const variantQty = getAvailableQty(
                       variant.qty ?? variant.stock,
                       variant.reservedQty,
+                    variant.availableQty,
                     );
 
                     const isSelected = index === selectedVariantIndex;
