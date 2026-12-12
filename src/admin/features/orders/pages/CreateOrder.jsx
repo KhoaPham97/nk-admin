@@ -87,6 +87,7 @@ const CreateOrder = () => {
   // =========================================================
   const [discount, setDiscount] = useState(0);
   const [shippingFee, setShippingFee] = useState(0);
+  const [trackingNumber, setTrackingNumber] = useState("");
   const [paidAmount, setPaidAmount] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState("cash");
 
@@ -511,6 +512,7 @@ const CreateOrder = () => {
 
         discount: getNumber(discount),
         shippingFee: getNumber(shippingFee),
+        trackingNumber: trackingNumber.trim(),
         paidAmount: paid,
 
         paymentMethod,
@@ -1448,6 +1450,16 @@ const CreateOrder = () => {
                   inputProps={{ min: 0 }}
                   size="small"
                   sx={{ mb: 1 }}
+                />
+
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Mã vận đơn (nếu đã có)"
+                  value={trackingNumber}
+                  onChange={(e) => setTrackingNumber(e.target.value)}
+                  placeholder="Nhập hoặc dán mã vận đơn"
+                  sx={{ mb: 1.25 }}
                 />
 
                 {/* SHIPPING */}
