@@ -73,6 +73,7 @@ const MENU_HELP: Record<string, string> = {
   "Lịch sử nhập kho": "Tra cứu các phiếu và lần nhập kho đã được ghi nhận.",
   "Lịch sử xuất kho": "Tra cứu lịch sử tăng giảm kho và các nghiệp vụ xuất/điều chỉnh tồn.",
   "Đơn hàng": "Theo dõi, lọc và xử lý đơn hàng nội bộ cùng trạng thái giao dịch.",
+  "Video đóng gói": "Quay, lưu và tra cứu video bằng chứng đóng gói theo mã vận đơn.",
   "Thống kê hủy & trả hàng": "Phân tích tỷ lệ đơn hủy và trả hàng theo tỉnh/thành phố, lọc theo ngày và nguồn đơn.",
   "Tạo đơn hàng": "Lập đơn bán hàng mới và chọn sản phẩm, số lượng, khách hàng.",
   "Danh sách khách hàng": "Quản lý thông tin và lịch sử giao dịch của khách hàng.",
@@ -249,6 +250,7 @@ const AdminSidebar = ({
     {
       title: "BÁN HÀNG",
       items: [
+        { label: "Video đóng gói", icon: <LocalShippingIcon />, path: "/admin/packaging-videos" },
         {
           label: "Đơn hàng",
           icon: <ShoppingCartIcon />,
