@@ -78,7 +78,7 @@ export default function PackagingVideoPage() {
     if (!streamRef.current) await startCamera();
     const stream = streamRef.current;
     if (!stream) return;
-    const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((type) => window.MediaRecorder?.isTypeSupported(type));
+    const mimeType = ["video/mp4;codecs=h264,aac", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((type) => window.MediaRecorder?.isTypeSupported(type));
     if (!mimeType) return setCameraError("Trình duyệt không hỗ trợ quay video. Hãy dùng Chrome, Edge hoặc Safari mới.");
     chunksRef.current = [];
     const recorder = new MediaRecorder(stream, { mimeType });
