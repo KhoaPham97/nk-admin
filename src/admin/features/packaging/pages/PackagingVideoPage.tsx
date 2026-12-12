@@ -122,6 +122,7 @@ export default function PackagingVideoPage() {
       form.append("folder", signed.folder);
       form.append("public_id", signed.publicId);
       form.append("access_mode", signed.accessMode);
+      form.append("context", signed.context);
       const cloud = await fetch(`https://api.cloudinary.com/v1_1/${signed.cloudName}/video/upload`, { method: "POST", body: form });
       const asset = await cloud.json();
       if (!cloud.ok) throw new Error(asset.error?.message || "Cloudinary từ chối video.");
