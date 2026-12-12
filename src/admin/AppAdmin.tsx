@@ -41,6 +41,7 @@ import SkuManagement from "./features/products/pages/SkuManagement";
 import InventoryReservations from "./features/inventory/pages/InventoryReservations";
 import StockAlertSettings from "./features/inventory/pages/StockAlertSettings";
 import TaxManagement from "./features/tax/pages/TaxManagement";
+import PackagingVideoPage from "./features/packaging/pages/PackagingVideoPage";
 
 export default function BasicExample() {
   return (
@@ -88,6 +89,7 @@ export default function BasicExample() {
               ORDERS
           ======================================== */}
           <Route path="orders" element={<Orders />} />
+          <Route path="packaging-videos" element={<PackagingVideoPage />} />
           <Route path="orders/create" element={<CreateOrder />} />
           {/* ========================================
               INVOICE
