@@ -220,17 +220,15 @@ const CreateOrder = () => {
       );
 
       if (variant) {
-        return Math.max(
-          0,
-          getNumber(variant.qty) - getNumber(variant.reservedQty),
-        );
+        return Number.isFinite(Number(variant.availableQty))
+          ? Math.max(0, getNumber(variant.availableQty))
+          : Math.max(0, getNumber(variant.qty) - getNumber(variant.reservedQty));
       }
     }
 
-    return Math.max(
-      0,
-      getNumber(selectedProduct.qty) - getNumber(selectedProduct.reservedQty),
-    );
+    return Number.isFinite(Number(selectedProduct.availableQty))
+      ? Math.max(0, getNumber(selectedProduct.availableQty))
+      : Math.max(0, getNumber(selectedProduct.qty) - getNumber(selectedProduct.reservedQty));
   }, [selectedProduct, selectedVariant, variants]);
 
   // =========================================================
@@ -280,121 +278,89 @@ const CreateOrder = () => {
     }
 
     const qty = getNumber(quantity);
-
-    if (qty <= 0) {
-      alert("Số lượng phải lớn hơn 0");
+    if (!Number.isSafeInteger(qty) || qty <= 0) {
+      alert("Số lượng phải là số nguyên lớn hơn 0");
       return;
     }
 
-    if (currentStock <= 0) {
-      alert("Sản phẩm đã hết hàng");
-      return;
-    }
-
-    if (qty > currentStock) {
-      alert(`Sản phẩm chỉ còn ${currentStock} cái khả dụng.`);
-      return;
-    }
-
-    const variantName = selectedVariant || "";
-
-    let availableBatches = [];
     try {
-      const batchResponse = await axios.get(
-        `${API_ENDPOINTS.INVENTORY_BATCHES}/product/${selectedProduct._id}`,
-        {
-          params: { variantName },
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
+      // Đọc lại tồn khả dụng ngay trước khi thêm vào đơn để tránh dùng số tồn cũ.
+      const keyword = selectedProduct.code || selectedProduct.title || "";
+      const latestResponse = await axios.get(API_ENDPOINTS.PRODUCTS, {
+        params: { search: keyword, type: "all", page: 1, limit: 100 },
+      });
+      const latestProducts = latestResponse?.data?.products || [];
+      const freshProduct = latestProducts.find(
+        (product) => String(product._id) === String(selectedProduct._id),
       );
-      availableBatches = batchResponse?.data?.batches || [];
-    } catch (error) {
-      console.error("Load inventory batches:", error);
-      alert("Không tải được danh sách lô nhập. Kiểm tra API quản lý lô.");
-      return;
-    }
-
-    if (!availableBatches.length) {
-      alert(
-        "Sản phẩm/Variant này chưa có lô tồn. Hãy chạy truy xuất tồn kho cũ hoặc kiểm tra phiếu nhập.",
-      );
-      return;
-    }
-
-    const existingIndex = items.findIndex(
-      (item) =>
-        String(item.productId) === String(selectedProduct._id) &&
-        String(item.variantName || "") === String(variantName),
-    );
-
-    if (existingIndex >= 0) {
-      const newItems = [...items];
-      const newQty = newItems[existingIndex].qty + qty;
-
-      if (newQty > currentStock) {
-        alert(`Sản phẩm chỉ còn ${currentStock} cái khả dụng.`);
+      if (!freshProduct) {
+        alert("Không tải được tồn kho mới nhất của sản phẩm. Vui lòng tìm lại sản phẩm.");
         return;
       }
 
-      newItems[existingIndex] = {
-        ...newItems[existingIndex],
-        qty: newQty,
-        total: newQty * newItems[existingIndex].price,
-        availableBatches,
-        batchAllocations: [],
-      };
+      const variant = (freshProduct.variants || []).find(
+        (item) => String(item.name || "").trim() === String(selectedVariant || "").trim(),
+      );
+      if (selectedVariant && !variant) {
+        alert("Biến thể vừa thay đổi hoặc không còn tồn tại. Vui lòng chọn lại.");
+        return;
+      }
+      const freshStock = selectedVariant
+        ? getNumber(variant?.availableQty ?? (getNumber(variant?.qty) - getNumber(variant?.reservedQty)))
+        : getNumber(freshProduct.availableQty ?? (getNumber(freshProduct.qty) - getNumber(freshProduct.reservedQty)));
+      if (qty > freshStock) {
+        setSelectedProduct(freshProduct);
+        alert("Tồn khả dụng vừa cập nhật: chỉ còn " + Math.max(0, freshStock) + " cái.");
+        return;
+      }
 
-      setItems(newItems);
-    } else {
-      const newItem = {
-        productId: selectedProduct._id,
-        productTitle: selectedProduct.title || "",
-        productCode:
-          selectedProduct.code ||
-          selectedProduct.productCode ||
-          selectedProduct.sku ||
-          "",
-        variantName,
-        price: currentPrice,
-        qty,
-        stock: currentStock,
-        thumbnail: selectedProduct.thumbnail || "",
-        total: currentPrice * qty,
-        availableBatches,
-        batchAllocations: [],
-      };
+      const variantCode = String(variant?.variantCode || "").trim();
+      const variantName = String(variant?.name || selectedVariant || "").trim();
+      const price = variant ? getNumber(variant.price) : getNumber(freshProduct.price);
+      const existingIndex = items.findIndex((item) =>
+        String(item.productId) === String(freshProduct._id) &&
+        (variantCode
+          ? String(item.variantCode || "") === variantCode
+          : String(item.variantName || "") === variantName),
+      );
 
-      setItems((prev) => [...prev, newItem]);
+      if (existingIndex >= 0) {
+        const newItems = [...items];
+        const newQty = getNumber(newItems[existingIndex].qty) + qty;
+        if (newQty > freshStock) {
+          alert("Sản phẩm chỉ còn " + freshStock + " cái khả dụng.");
+          return;
+        }
+        newItems[existingIndex] = {
+          ...newItems[existingIndex],
+          qty: newQty,
+          stock: freshStock,
+          total: newQty * newItems[existingIndex].price,
+        };
+        setItems(newItems);
+      } else {
+        setItems((prev) => [...prev, {
+          productId: freshProduct._id,
+          productTitle: freshProduct.title || "",
+          productCode: freshProduct.code || freshProduct.productCode || freshProduct.sku || "",
+          variantName,
+          variantCode,
+          price,
+          unitCost: getNumber(variant?.unitCost ?? freshProduct.unitCost),
+          qty,
+          stock: freshStock,
+          thumbnail: freshProduct.thumbnail || "",
+          total: price * qty,
+        }]);
+      }
+
+      setSelectedProduct(null);
+      setSelectedVariant("");
+      setQuantity(0);
+    } catch (error) {
+      console.error("Refresh product stock:", error);
+      alert(error?.response?.data?.message || "Không thể lấy tồn kho mới nhất. Vui lòng thử lại.");
     }
-
-    setSelectedProduct(null);
-    setSelectedVariant("");
-    setQuantity(0);
-  };
-
-  // =========================================================
-  // PHÂN BỔ SỐ LƯỢNG THEO LÔ
-  // =========================================================
-  const handleBatchAllocationChange = (itemIndex, batch, value) => {
-    const qty = Math.max(0, Math.floor(getNumber(value)));
-    setItems((prev) =>
-      prev.map((item, index) => {
-        if (index !== itemIndex) return item;
-        const current = (item.batchAllocations || []).filter(
-          (x) => String(x.batchId) !== String(batch._id),
-        );
-        if (qty > 0)
-          current.push({
-            batchId: batch._id,
-            batchCode: batch.batchCode,
-            qty,
-            unitCost: getNumber(batch.unitCost),
-          });
-        return { ...item, batchAllocations: current };
-      }),
-    );
   };
 
   // =========================================================
@@ -461,19 +427,6 @@ const CreateOrder = () => {
       return;
     }
 
-    for (const item of items) {
-      const allocated = (item.batchAllocations || []).reduce(
-        (sum, allocation) => sum + getNumber(allocation.qty),
-        0,
-      );
-      if (allocated !== Number(item.qty)) {
-        alert(
-          `Sản phẩm "${item.productTitle}" cần phân bổ đủ ${item.qty} cái theo lô (hiện ${allocated}).`,
-        );
-        return;
-      }
-    }
-
     const paid = getNumber(paidAmount);
 
     if (paid > totalAmount) {
@@ -497,17 +450,6 @@ const CreateOrder = () => {
 
           qty: Number(item.qty),
 
-          // Giá vốn từng lô FIFO
-          batchAllocations: (item.batchAllocations || [])
-            .filter((allocation) => getNumber(allocation.qty) > 0)
-            .map((allocation) => ({
-              batchId: allocation.batchId,
-              batchCode: allocation.batchCode || "",
-              variantCode: allocation.variantCode || item.variantCode || "",
-              variantName: allocation.variantName || item.variantName || "",
-              qty: getNumber(allocation.qty),
-              unitCost: getNumber(allocation.unitCost),
-            })),
         })),
 
         discount: getNumber(discount),
@@ -883,7 +825,7 @@ const CreateOrder = () => {
                               : option.price,
                           )}
                           {" · "}
-                          Còn {getNumber(option.qty)}
+                          Khả dụng {getNumber(option.availableQty ?? option.qty)}
                         </Typography>
                       </Box>
                     </Box>
@@ -947,8 +889,8 @@ const CreateOrder = () => {
                                 variant="body2"
                                 color="text.secondary"
                               >
-                                {formatMoney(variant.price)} · Còn{" "}
-                                {getNumber(variant.qty)} ·{" "}
+                                {formatMoney(variant.price)} · Khả dụng{" "}
+                                {getNumber(variant.availableQty ?? variant.qty)} ·{" "}
                                 {Math.max(
                                   1,
                                   Number(variant.packageQuantity) || 1,
@@ -1220,91 +1162,12 @@ const CreateOrder = () => {
                             </Typography>
                           </Box>
 
-                          {/* CHỌN LÔ NHẬP */}
-                          <Box
-                            sx={{
-                              width: { xs: "100%", sm: 280 },
-                              flexShrink: 0,
-                            }}
-                          >
-                            <Typography variant="caption" fontWeight={700}>
-                              Phân bổ lô nhập (tổng phải bằng {item.qty})
-                            </Typography>
-                            <Stack spacing={0.75} sx={{ mt: 0.5 }}>
-                              {(item.availableBatches || []).map((batch) => {
-                                const selectedQty =
-                                  (item.batchAllocations || []).find(
-                                    (x) =>
-                                      String(x.batchId) === String(batch._id),
-                                  )?.qty || 0;
-                                return (
-                                  <Stack
-                                    key={batch._id}
-                                    direction="row"
-                                    spacing={1}
-                                    alignItems="center"
-                                  >
-                                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                                      <Typography
-                                        variant="caption"
-                                        fontWeight={700}
-                                        noWrap
-                                      >
-                                        {batch.batchCode}
-                                      </Typography>
-                                      <Typography
-                                        variant="caption"
-                                        color="text.secondary"
-                                        display="block"
-                                      >
-                                        Còn {batch.remainingQty} ·{" "}
-                                        {new Date(
-                                          batch.importDate,
-                                        ).toLocaleDateString("vi-VN")}
-                                      </Typography>
-                                    </Box>
-                                    <TextField
-                                      size="small"
-                                      type="number"
-                                      label="SL"
-                                      value={selectedQty}
-                                      onChange={(e) =>
-                                        handleBatchAllocationChange(
-                                          index,
-                                          batch,
-                                          e.target.value,
-                                        )
-                                      }
-                                      inputProps={{
-                                        min: 0,
-                                        max: batch.remainingQty,
-                                        step: 1,
-                                      }}
-                                      sx={{ width: 82 }}
-                                    />
-                                  </Stack>
-                                );
-                              })}
-                              <Typography
-                                variant="caption"
-                                color={
-                                  (item.batchAllocations || []).reduce(
-                                    (s, a) => s + getNumber(a.qty),
-                                    0,
-                                  ) === Number(item.qty)
-                                    ? "success.main"
-                                    : "error.main"
-                                }
-                              >
-                                Đã phân bổ:{" "}
-                                {(item.batchAllocations || []).reduce(
-                                  (s, a) => s + getNumber(a.qty),
-                                  0,
-                                )}{" "}
-                                / {item.qty}
-                              </Typography>
-                            </Stack>
-                          </Box>
+                          <Chip
+                            size="small"
+                            variant="outlined"
+                            label={`Tồn khả dụng lúc thêm: ${item.stock}`}
+                            color={item.stock > 0 ? "success" : "error"}
+                          />
 
                           {/* QTY */}
                           <Stack
