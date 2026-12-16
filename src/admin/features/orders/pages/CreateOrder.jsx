@@ -42,7 +42,6 @@ const getProductImageUrl = (value) => {
 const formatMoney = (value) => {
   return Number(value || 0).toLocaleString("vi-VN") + " đ";
 };
-const token = localStorage.getItem("adminToken"); // Hoặc accessToken tùy tên bạn lưu
 
 const getNumber = (value) => {
   const number = Number(value);
@@ -180,14 +179,21 @@ const CreateOrder = () => {
       : [];
   }, [selectedProduct]);
 
+  const selectedVariantData = useMemo(
+    () =>
+      variants.find(
+        (item) =>
+          String(item.variantCode || "").trim() === String(selectedVariant || "").trim() ||
+          String(item.name || "").trim() === String(selectedVariant || "").trim(),
+      ) || null,
+    [variants, selectedVariant],
+  );
+
   // Quy cách đóng kiện của phân loại đang chọn.
   const currentPackageQuantity = useMemo(() => {
-    const variant = variants.find(
-      (item) => String(item.name).trim() === String(selectedVariant).trim(),
-    );
-    const count = Number(variant?.packageQuantity);
+    const count = Number(selectedVariantData?.packageQuantity);
     return Number.isInteger(count) && count > 0 ? count : 1;
-  }, [variants, selectedVariant]);
+  }, [selectedVariantData]);
 
   // =========================================================
   // CURRENT PRODUCT PRICE
@@ -196,17 +202,11 @@ const CreateOrder = () => {
     if (!selectedProduct) return 0;
 
     if (selectedVariant) {
-      const variant = variants.find(
-        (item) => String(item.name).trim() === String(selectedVariant).trim(),
-      );
-
-      if (variant) {
-        return getNumber(variant.price);
-      }
+      if (selectedVariantData) return getNumber(selectedVariantData.price);
     }
 
     return getNumber(selectedProduct.price);
-  }, [selectedProduct, selectedVariant, variants]);
+  }, [selectedProduct, selectedVariant, selectedVariantData]);
 
   // =========================================================
   // CURRENT STOCK
@@ -215,21 +215,17 @@ const CreateOrder = () => {
     if (!selectedProduct) return 0;
 
     if (selectedVariant) {
-      const variant = variants.find(
-        (item) => String(item.name).trim() === String(selectedVariant).trim(),
-      );
-
-      if (variant) {
-        return Number.isFinite(Number(variant.availableQty))
-          ? Math.max(0, getNumber(variant.availableQty))
-          : Math.max(0, getNumber(variant.qty) - getNumber(variant.reservedQty));
+      if (selectedVariantData) {
+        return Number.isFinite(Number(selectedVariantData.availableQty))
+          ? Math.max(0, getNumber(selectedVariantData.availableQty))
+          : Math.max(0, getNumber(selectedVariantData.qty) - getNumber(selectedVariantData.reservedQty));
       }
     }
 
     return Number.isFinite(Number(selectedProduct.availableQty))
       ? Math.max(0, getNumber(selectedProduct.availableQty))
       : Math.max(0, getNumber(selectedProduct.qty) - getNumber(selectedProduct.reservedQty));
-  }, [selectedProduct, selectedVariant, variants]);
+  }, [selectedProduct, selectedVariant, selectedVariantData]);
 
   // =========================================================
   // SELECT PRODUCT
@@ -246,7 +242,7 @@ const CreateOrder = () => {
     ) {
       const firstVariant = value.variants[0];
 
-      setSelectedVariant(firstVariant?.name ? String(firstVariant.name) : "");
+      setSelectedVariant(firstVariant?.variantCode || firstVariant?.name || "");
     } else {
       setSelectedVariant("");
     }
@@ -299,7 +295,9 @@ const CreateOrder = () => {
       }
 
       const variant = (freshProduct.variants || []).find(
-        (item) => String(item.name || "").trim() === String(selectedVariant || "").trim(),
+        (item) =>
+          String(item.variantCode || "").trim() === String(selectedVariant || "").trim() ||
+          String(item.name || "").trim() === String(selectedVariant || "").trim(),
       );
       if (selectedVariant && !variant) {
         alert("Biến thể vừa thay đổi hoặc không còn tồn tại. Vui lòng chọn lại.");
@@ -872,7 +870,7 @@ const CreateOrder = () => {
                         variants.map((variant, index) => (
                           <MenuItem
                             key={`${variant.name}-${index}`}
-                            value={variant.name}
+                            value={variant.variantCode || variant.name}
                           >
                             <Box
                               sx={{
