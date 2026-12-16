@@ -1,6 +1,6 @@
 // API dùng chung cho môi trường Local, Render và Cloudflare.
 // Mặc định ưu tiên Cloudflare Worker; có thể ghi đè bằng VITE_API_URL hoặc VITE_API_BASE_URL.
-const WORKER_API_URL = "https://nkbike.phamdangkhoa0403.workers.dev/api";
+const WORKER_API_URL = "https://nkbike-api-staging.phamdangkhoa0403.workers.dev/api";
 
 const configuredApiUrl =
   import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
