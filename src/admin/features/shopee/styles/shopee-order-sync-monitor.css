@@ -66,3 +66,14 @@
 .som-cron-item .som-cron-error{color:#b91c1c}
 @media(max-width:900px){.som-cron-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.som-cron-grid{grid-template-columns:1fr}}
+
+.som-pill.status-blocked{background:#ffedd5;color:#9a3412}
+.som-cron-summary{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.som-cron-summary span{font-size:11px;color:#475569;background:#f1f5f9;border-radius:7px;padding:6px 9px}
+.som-cron-summary .is-failed{background:#fee2e2;color:#991b1b}
+.som-cron-summary .is-partial{background:#fef3c7;color:#92400e}
+.som-cron-error-details{margin-top:8px;padding:8px;border:1px solid #fecaca;border-radius:8px;background:#fff7f7;color:#991b1b}
+.som-cron-error-details summary{font-size:11px;font-weight:800;cursor:pointer}
+.som-cron-error-details ul{margin:7px 0 0;padding-left:17px}
+.som-cron-error-details li{font-size:11px;line-height:1.5;overflow-wrap:anywhere;margin-top:4px;white-space:pre-wrap}
+.som-cron-running{color:#2563eb!important}
