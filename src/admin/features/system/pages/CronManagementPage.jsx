@@ -78,6 +78,7 @@ export default function CronManagementPage() {
   const enabledOf = (job) => job.id === "shopee_auto_stock" ? stock?.enabled === true : job.id === "shopee_stock_sync" ? stockSync?.enabled === true : job.id === "shopee_auto_review" ? review?.enabled === true : job.enabled !== false;
   const intervalOf = (id) => id === "shopee_auto_stock" ? stock?.intervalMinutes || 5 : id === "shopee_stock_sync" ? stockSync?.intervalMinutes || 5 : id === "shopee_auto_review" ? review?.intervalMinutes || 15 : status?.jobs?.find((job) => job.id === id)?.intervalMinutes || 5;
   const canEdit = (id) => id !== "cron_dispatcher" && id !== "cron_dispatcher_failure" && status?.jobs?.some((job) => job.id === id && Number.isFinite(Number(job.intervalMinutes)));
+  const canToggle = (id) => ["shopee_auto_stock", "shopee_stock_sync", "shopee_auto_review"].includes(id);
 
   return <Box sx={{ p: { xs: 1, md: 3 }, maxWidth: 1400, mx: "auto" }}>
     <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} spacing={2} mb={3}>
@@ -108,7 +109,7 @@ export default function CronManagementPage() {
                 {[5, 10, 15, 30, 60, 1440, 43200].map((n) => <MenuItem key={n} value={String(n)}>{n === 1440 ? "24 giờ" : n === 43200 ? "30 ngày" : `${n} phút`}</MenuItem>)}
               </TextField>
               <Button size="small" variant="outlined" disabled={!!saving || Number(intervalDrafts[job.id] ?? intervalOf(job.id)) === Number(intervalOf(job.id))} onClick={() => update(job.id, { intervalMinutes: Number(intervalDrafts[job.id]) })}>Lưu chu kỳ</Button>
-              <Button size="small" variant={enabled ? "outlined" : "contained"} color={enabled ? "warning" : "success"} disabled={!!saving} onClick={() => update(job.id, { enabled: !enabled })}>{saving === job.id ? "Đang lưu" : enabled ? "Tắt" : "Bật"}</Button>
+              {canToggle(job.id) && <Button size="small" variant={enabled ? "outlined" : "contained"} color={enabled ? "warning" : "success"} disabled={!!saving} onClick={() => update(job.id, { enabled: !enabled })}>{saving === job.id ? "Đang lưu" : enabled ? "Tắt" : "Bật"}</Button>}
             </Stack>}
             <Button size="small" endIcon={open ? <ExpandLess /> : <ExpandMore />} onClick={() => setExpanded((p) => ({ ...p, [job.id]: !p[job.id] }))}>Chi tiết</Button>
           </Stack>
