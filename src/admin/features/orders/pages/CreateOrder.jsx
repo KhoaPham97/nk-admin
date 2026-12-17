@@ -68,6 +68,9 @@ const CreateOrder = () => {
   // CUSTOMER
   // =========================================================
   const [customer, setCustomer] = useState(null);
+  const [guestCustomerName, setGuestCustomerName] = useState("");
+  const [guestCustomerPhone, setGuestCustomerPhone] = useState("");
+  const [guestCustomerAddress, setGuestCustomerAddress] = useState("");
 
   // =========================================================
   // PRODUCT
@@ -88,6 +91,7 @@ const CreateOrder = () => {
   const [shippingFee, setShippingFee] = useState(0);
   const [trackingNumber, setTrackingNumber] = useState("");
   const [paidAmount, setPaidAmount] = useState(0);
+  const [paidAmountTouched, setPaidAmountTouched] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("cash");
 
   const [note, setNote] = useState("");
