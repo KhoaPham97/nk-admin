@@ -75,6 +75,7 @@ interface ProductVariant {
   reservedQty?: number | string;
   thumbnail?: string;
   image?: string;
+  technicalSpecs?: Record<string, any>;
 }
 
 /* =====================================================
