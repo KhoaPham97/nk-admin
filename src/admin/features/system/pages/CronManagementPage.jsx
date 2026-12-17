@@ -110,7 +110,7 @@ export default function CronManagementPage() {
             <Grid item xs={12}><Typography fontWeight={700} mb={1}>Lịch sử 20 lần chạy gần nhất</Typography>{runs.length ? runs.map((run, i) => <Box key={run._id || i} sx={{ py: 1, borderTop: "1px solid", borderColor: "divider" }}><Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" gap={1}><Typography variant="body2">{dateText(run.startedAt || run.scheduledTime)} → {dateText(run.finishedAt)} · {run.durationMs ?? "—"} ms</Typography><Chip size="small" label={labels[run.status] || run.status} color={run.status === "success" ? "success" : ["failed", "partial", "blocked"].includes(run.status) ? "error" : "default"} /></Stack>{(run.errorMessage || run.error) && <Typography color="error.main" variant="body2">{run.errorMessage || run.error}</Typography>}{run.errorDetails && <Box component="pre" sx={{ fontSize: 11, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{jsonText(run.errorDetails)}</Box>}</Box>) : <Typography color="text.secondary" variant="body2">Chưa có lịch sử cho tác vụ này.</Typography>}</Grid>
             {latest?.result && <Grid item xs={12}><Typography fontWeight={700} mb={1}>Kết quả thực thi</Typography><Box component="pre" sx={{ p: 1.5, bgcolor: "action.hover", borderRadius: 1, whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 320, overflow: "auto", fontSize: 12 }}>{jsonText(latest.result)}</Box></Grid>}
           </Grid></Box></Collapse>
-        </Card>;
+        </CardContent></Card>;
       })}
     </Stack>}
   </Box>;
