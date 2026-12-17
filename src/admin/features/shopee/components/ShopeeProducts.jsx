@@ -380,8 +380,13 @@ export default function ShopeeProducts() {
   const handleRunStockSync = async () => {
     if (stockSyncRunning) return;
 
+    if (!shopId) {
+      toast.error("Vui lòng chọn gian hàng Shopee trước khi đồng bộ.");
+      return;
+    }
+
     const confirmed = window.confirm(
-      "Bạn muốn đồng bộ tồn kho Nhật Khang Bike lên tất cả gian hàng Shopee đang kết nối?",
+      "Bạn muốn đồng bộ tồn kho Nhật Khang Bike lên shop Shopee " + shopId + "?",
     );
 
     if (!confirmed) return;
@@ -389,7 +394,7 @@ export default function ShopeeProducts() {
     setStockSyncRunning(true);
 
     try {
-      const result = await shopeeStockSyncApi.runNow();
+      const result = await shopeeStockSyncApi.runNow({ shopId });
 
       if (!result.success) {
         throw new Error(result.message || "Không thể chạy đồng bộ tồn kho.");
@@ -400,12 +405,23 @@ export default function ShopeeProducts() {
           icon: "⏳",
         });
       } else {
-        toast.success("Đã thực hiện yêu cầu đồng bộ tồn kho.");
+        toast.success("Đồng bộ xong: " + (result.successCount || 0) + " thành công, " + (result.failedCount || 0) + " lỗi trên " + (result.totalCount || 0) + " SKU.");
       }
 
       await loadStockSyncData();
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      const failures = Array.isArray(error?.data?.results)
+        ? error.data.results.filter((item) => item.status === "failed")
+        : [];
+      if (failures.length) {
+        const details = failures.slice(0, 4).map((item) =>
+          String(item.itemId) + "/" + String(item.modelId) + ": " + (item.message || "Lỗi không xác định"),
+        ).join(" · ");
+        toast.error("Có " + failures.length + " SKU đồng bộ thất bại. " + details, { duration: 8000 });
+      } else {
+        toast.error(getErrorMessage(error));
+      }
+      await loadStockSyncData();
     } finally {
       setStockSyncRunning(false);
     }
