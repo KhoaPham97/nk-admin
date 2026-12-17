@@ -18,6 +18,7 @@ export default function CronManagementPage() {
   const [saving, setSaving] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [intervalDrafts, setIntervalDrafts] = useState({});
 
   const refresh = useCallback(async () => {
     setLoading(true); setError("");
@@ -28,6 +29,11 @@ export default function CronManagementPage() {
       ]);
       setStatus(cron); setStock(autoStock?.settings || null);
       setStockSync(sync?.data || null); setReview(autoReview?.setting || autoReview?.data || null);
+      setIntervalDrafts({
+        shopee_auto_stock: String(autoStock?.settings?.intervalMinutes || 5),
+        shopee_stock_sync: String(sync?.data?.intervalMinutes || 5),
+        shopee_auto_review: String(autoReview?.setting?.intervalMinutes || autoReview?.data?.intervalMinutes || 15),
+      });
     } catch (e) { setError(e?.message || "Không tải được trạng thái Cron."); }
     finally { setLoading(false); }
   }, []);
@@ -67,7 +73,7 @@ export default function CronManagementPage() {
   };
 
   const enabledOf = (job) => job.id === "shopee_auto_stock" ? stock?.enabled === true : job.id === "shopee_stock_sync" ? stockSync?.enabled === true : job.id === "shopee_auto_review" ? review?.enabled === true : job.enabled !== false;
-  const intervalOf = (id) => id === "shopee_auto_stock" ? stock?.intervalMinutes || 5 : id === "shopee_stock_sync" ? stockSync?.intervalMinutes || 5 : review?.intervalMinutes || 5;
+  const intervalOf = (id) => id === "shopee_auto_stock" ? stock?.intervalMinutes || 5 : id === "shopee_stock_sync" ? stockSync?.intervalMinutes || 5 : review?.intervalMinutes || 15;
   const canEdit = (id) => ["shopee_auto_stock", "shopee_stock_sync", "shopee_auto_review"].includes(id);
 
   return <Box sx={{ p: { xs: 1, md: 3 }, maxWidth: 1400, mx: "auto" }}>
@@ -95,9 +101,10 @@ export default function CronManagementPage() {
               </Stack>
             </Box>
             {editable && <Stack direction="row" spacing={1} alignItems="center">
-              <TextField select size="small" label="Chu kỳ" value={String(intervalOf(job.id))} disabled={!!saving} onChange={(e) => update(job.id, { intervalMinutes: Number(e.target.value) })} sx={{ width: 112 }}>
+              <TextField select size="small" label="Chu kỳ" value={String(intervalDrafts[job.id] ?? intervalOf(job.id))} disabled={!!saving} onChange={(e) => setIntervalDrafts((p) => ({ ...p, [job.id]: e.target.value }))} sx={{ width: 112 }}>
                 {[5, 10, 15, 30, 60].map((n) => <MenuItem key={n} value={String(n)}>{n} phút</MenuItem>)}
               </TextField>
+              <Button size="small" variant="outlined" disabled={!!saving || Number(intervalDrafts[job.id] ?? intervalOf(job.id)) === Number(intervalOf(job.id))} onClick={() => update(job.id, { intervalMinutes: Number(intervalDrafts[job.id]) })}>Lưu chu kỳ</Button>
               <Button size="small" variant={enabled ? "outlined" : "contained"} color={enabled ? "warning" : "success"} disabled={!!saving} onClick={() => update(job.id, { enabled: !enabled })}>{saving === job.id ? "Đang lưu" : enabled ? "Tắt" : "Bật"}</Button>
             </Stack>}
             <Button size="small" endIcon={open ? <ExpandLess /> : <ExpandMore />} onClick={() => setExpanded((p) => ({ ...p, [job.id]: !p[job.id] }))}>Chi tiết</Button>
