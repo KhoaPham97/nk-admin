@@ -262,11 +262,6 @@ export default function TableComponent(data: any) {
                 let a: string = col[0]?.props?.value ?? "";
 
                 const isItemSelected: any = selected.includes(a);
-                
-                  "isItemSelected",
-                  isItemSelected,
-                  col[0]?.props?.value
-                );
                 const labelId = `enhanced-table-checkbox-${col[0]}`;
                 return (
                   <>
