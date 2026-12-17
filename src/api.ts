@@ -1,6 +1,6 @@
-// API dùng chung cho Local và Cloudflare Workers.
-// Mặc định sử dụng Worker staging; có thể ghi đè bằng VITE_API_URL hoặc VITE_API_BASE_URL.
-const WORKER_API_URL = "https://nkbike-api-staging.phamdangkhoa0403.workers.dev/api";
+// API configuration shared by the admin frontend.
+// Production uses the dedicated Render backend; override with VITE_API_URL or VITE_API_BASE_URL.
+const RENDER_API_URL = "https://nkbike-be.onrender.com/api";
 
 const configuredApiUrl =
   import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
@@ -9,12 +9,11 @@ const normalizeApiUrl = (url: string) => String(url).trim().replace(/\/+$/, "");
 const isLocalApiUrl = (url: string) =>
   /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(\/|$)/i.test(url);
 
-// Bỏ qua cấu hình localhost cũ để FE không gọi nhầm máy của người dùng.
-// Có thể chủ động đổi API bằng VITE_API_URL khi cần.
+// Ignore stale localhost values from old .env files on deployed devices.
 const BASE_URL = normalizeApiUrl(
   configuredApiUrl && !isLocalApiUrl(configuredApiUrl)
     ? configuredApiUrl
-    : WORKER_API_URL,
+    : RENDER_API_URL,
 );
 
 export { BASE_URL };
