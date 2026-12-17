@@ -429,10 +429,14 @@ const CreateOrder = () => {
       return;
     }
 
-    const paid = getNumber(paidAmount);
+    if (!customer && (!guestCustomerName.trim() || !guestCustomerPhone.trim() || !guestCustomerAddress.trim())) {
+      alert("Vui lòng nhập tên, số điện thoại và địa chỉ nhận hàng cho khách lẻ.");
+      return;
+    }
 
-    if (paid > totalAmount) {
-      alert("Số tiền thanh toán không được lớn hơn tổng tiền");
+    const paid = getNumber(paidAmount);
+    if (!Number.isFinite(paid) || paid < 0 || paid > totalAmount) {
+      alert("Số tiền thanh toán phải từ 0 đến tổng tiền đơn hàng.");
       return;
     }
 
