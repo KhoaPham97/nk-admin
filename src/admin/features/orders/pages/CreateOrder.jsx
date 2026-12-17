@@ -271,18 +271,20 @@ const CreateOrder = () => {
   const currentStock = useMemo(() => {
     if (!selectedProduct) return 0;
 
-    if (selectedVariant) {
-      if (selectedVariantData) {
-        return Number.isFinite(Number(selectedVariantData.availableQty))
-          ? Math.max(0, getNumber(selectedVariantData.availableQty))
-          : Math.max(0, getNumber(selectedVariantData.qty) - getNumber(selectedVariantData.reservedQty));
-      }
+    let productAvailable = 0;
+    if (selectedVariant && selectedVariantData) {
+      productAvailable = Number.isFinite(Number(selectedVariantData.availableQty))
+        ? Math.max(0, getNumber(selectedVariantData.availableQty))
+        : Math.max(0, getNumber(selectedVariantData.qty) - getNumber(selectedVariantData.reservedQty));
+    } else {
+      productAvailable = Number.isFinite(Number(selectedProduct.availableQty))
+        ? Math.max(0, getNumber(selectedProduct.availableQty))
+        : Math.max(0, getNumber(selectedProduct.qty) - getNumber(selectedProduct.reservedQty));
     }
-
-    return Number.isFinite(Number(selectedProduct.availableQty))
-      ? Math.max(0, getNumber(selectedProduct.availableQty))
-      : Math.max(0, getNumber(selectedProduct.qty) - getNumber(selectedProduct.reservedQty));
-  }, [selectedProduct, selectedVariant, selectedVariantData]);
+    if (loadingBatches) return productAvailable;
+    const batchAvailable = selectedBatches.reduce((sum, batch) => sum + getBatchAvailableQty(batch), 0);
+    return Math.min(productAvailable, batchAvailable);
+  }, [selectedProduct, selectedVariant, selectedVariantData, selectedBatches, loadingBatches]);
 
   // =========================================================
   // SELECT PRODUCT
