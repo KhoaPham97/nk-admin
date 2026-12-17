@@ -42,6 +42,7 @@ import InventoryReservations from "./features/inventory/pages/InventoryReservati
 import StockAlertSettings from "./features/inventory/pages/StockAlertSettings";
 import TaxManagement from "./features/tax/pages/TaxManagement";
 import PackagingVideoPage from "./features/packaging/pages/PackagingVideoPage";
+import CronManagementPage from "./features/system/pages/CronManagementPage";
 
 export default function BasicExample() {
   return (
@@ -107,6 +108,7 @@ export default function BasicExample() {
               SETTINGS
           ======================================== */}
           <Route path="settings" element={<AdminSettings />} />
+          <Route path="cron" element={<CronManagementPage />} />
           <Route path="tax" element={<TaxManagement />} />
           {/* ========================================
               CHAT
