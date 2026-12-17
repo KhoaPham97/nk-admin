@@ -45,7 +45,6 @@ const STATUS_LABELS = {
 export default function ShopeeOrderSyncMonitor({ selectedShopId }) {
   const [status, setStatus] = useState(null);
   const [history, setHistory] = useState([]);
-  const [cronStatus, setCronStatus] = useState(null);
   const [selectedRun, setSelectedRun] = useState(null);
   const [loading, setLoading] = useState(true);
   const [runningNow, setRunningNow] = useState(false);
@@ -55,14 +54,12 @@ export default function ShopeeOrderSyncMonitor({ selectedShopId }) {
 
   const refresh = useCallback(async () => {
     try {
-      const [statusResult, historyResult, cronResult] = await Promise.all([
+      const [statusResult, historyResult] = await Promise.all([
         shopeeApi.getOrderSyncStatus(),
         shopeeApi.getOrderSyncHistory({ limit: 20 }),
-        shopeeApi.getCronStatus().catch(() => null),
       ]);
       setStatus(statusResult || null);
       setHistory(Array.isArray(historyResult?.runs) ? historyResult.runs : []);
-      setCronStatus(cronResult?.success ? cronResult : null);
       setError("");
     } catch (err) {
       setError(err?.message || "Không thể tải trạng thái đồng bộ.");
@@ -168,30 +165,6 @@ export default function ShopeeOrderSyncMonitor({ selectedShopId }) {
         </div>
         {activeRun ? <div className="som-live-note"><LoaderCircle size={15} className="som-spin" /> Tiến trình đang được cập nhật tự động mỗi 10 giây.</div> : scheduleEnabled ? <div className="som-live-note"><Clock3 size={15} /> Lượt tự động tiếp theo dự kiến: {formatDate(nextScheduledRun)}</div> : <div className="som-alert"><AlertCircle size={16} /> Background jobs đang tắt trên backend này. Kiểm tra cấu hình deployment chính.</div>}
       </div>
-
-      {cronStatus?.jobs?.length > 0 && (
-        <div className="som-panel som-cron-panel">
-          <div className="som-panel-heading">
-            <div><h3>Lịch chạy tự động trên Cloudflare Worker</h3><p>Đã ghi nhận lần chạy từ Worker · Giờ Việt Nam (UTC+7)</p></div>
-            <span className="som-pill">{cronStatus.jobs.length} tác vụ</span>
-          </div>
-          <div className="som-cron-grid">
-            {cronStatus.jobs.map((job) => (
-              <article className="som-cron-item" key={job.id}>
-                <div className="som-cron-top">
-                  <strong>{job.name}</strong>
-                  <span className={"som-pill " + (job.latest?.status ? "status-" + job.latest.status : job.enabled ? "" : "status-skipped")}>
-                    {job.latest?.status ? (STATUS_LABELS[job.latest.status] || job.latest.status) : job.enabled ? "Chưa có log" : "Đang tắt"}
-                  </span>
-                </div>
-                <code>{job.cron} UTC</code>
-                <small>Lần chạy: {formatDate(job.latest?.finishedAt || job.latest?.startedAt)}</small>
-                {(job.latest?.error || job.latest?.result?.delivery?.error) && <small className="som-cron-error">{job.latest.error || job.latest.result.delivery.error}</small>}
-              </article>
-            ))}
-          </div>
-        </div>
-      )}
 
       <div className="som-summary-grid">
         <article><small>Lần chạy hoàn tất gần nhất</small><strong>{STATUS_LABELS[lastRun?.status] || "Chưa có dữ liệu"}</strong><span>{formatDate(lastRun?.finishedAt || lastRun?.startedAt)}</span></article>
