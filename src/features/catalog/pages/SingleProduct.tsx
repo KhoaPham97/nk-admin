@@ -75,6 +75,7 @@ interface ProductVariant {
   reservedQty?: number | string;
   thumbnail?: string;
   image?: string;
+  technicalSpecs?: Record<string, any>;
 }
 
 /* =====================================================
@@ -1033,6 +1034,61 @@ const SingleProduct: FC = () => {
                     </p>
                   </div>
                 </div>
+              )}
+
+              {/* TECHNICAL SPECIFICATIONS */}
+              {(() => {
+                const specs = {
+                  ...(product.technicalSpecs || {}),
+                  ...(selectedVariant?.technicalSpecs || {}),
+                };
+                const labels: Record<string, string> = {
+                  manufacturer: "Nhà sản xuất",
+                  model: "Model",
+                  material: "Chất liệu",
+                  length: "Chiều dài (mm)",
+                  width: "Chiều rộng (mm)",
+                  height: "Chiều cao (mm)",
+                  diameter: "Đường kính (mm)",
+                  netWeight: "Trọng lượng tịnh (g)",
+                  grossWeight: "Trọng lượng đóng gói (g)",
+                  tireSize: "Kích thước lốp",
+                  tireType: "Loại lốp",
+                  voltage: "Điện áp (V)",
+                  power: "Công suất (W)",
+                  current: "Dòng điện (A)",
+                  warranty: "Bảo hành",
+                  notes: "Thông số bổ sung",
+                };
+                const rows = Object.entries(specs).filter(
+                  ([key, value]) => labels[key] && value !== "" && value !== null && value !== undefined,
+                );
+                return rows.length ? (
+                  <section className="mt-7">
+                    <h2 className="text-lg font-bold text-gray-900 dark:text-white">Thông số kỹ thuật</h2>
+                    <div className="mt-3 overflow-hidden rounded-2xl border border-gray-100 dark:border-slate-700">
+                      <table className="w-full border-collapse text-sm">
+                        <tbody>
+                          {rows.map(([key, value]) => (
+                            <tr key={key} className="border-b border-gray-100 last:border-0 dark:border-slate-700">
+                              <th className="w-2/5 bg-gray-50 px-4 py-3 text-left font-medium text-gray-500 dark:bg-slate-900 dark:text-gray-400">{labels[key]}</th>
+                              <td className="whitespace-pre-line px-4 py-3 text-right font-semibold text-gray-900 dark:text-gray-100">{String(value)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                ) : null;
+              })()}
+
+              {product.salesContent?.detailedDescription && (
+                <section className="mt-7">
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">Thông tin chi tiết</h2>
+                  <div className="mt-3 rounded-2xl bg-gray-50 p-5 dark:bg-slate-900">
+                    <p className="whitespace-pre-line text-sm leading-7 text-gray-600 dark:text-gray-300">{product.salesContent.detailedDescription}</p>
+                  </div>
+                </section>
               )}
 
               {/* =================================================

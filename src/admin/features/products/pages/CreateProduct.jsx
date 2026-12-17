@@ -124,6 +124,10 @@ const initialForm = {
 
   compatibleVehicles: [],
 
+  technicalSpecs: { manufacturer: "", model: "", material: "", length: "", width: "", height: "", diameter: "", netWeight: "", grossWeight: "", tireSize: "", tireType: "", voltage: "", power: "", warranty: "", notes: "" },
+  seo: { title: "", description: "", keywords: [], hashtags: [] },
+  salesContent: { detailedDescription: "", installationGuide: "", usageInstructions: "" },
+
   variants: [],
 };
 
@@ -187,6 +191,16 @@ export default function CreateProduct() {
     setForm((prev) => ({
       ...prev,
       [field]: value,
+    }));
+  };
+
+  const handleNestedChange = (group, field, value) => {
+    setForm((prev) => ({
+      ...prev,
+      [group]: {
+        ...(prev[group] || {}),
+        [field]: value,
+      },
     }));
   };
 
@@ -449,6 +463,9 @@ export default function CreateProduct() {
         isVisible: Boolean(form.isVisible),
 
         compatibleVehicles: form.compatibleVehicles || [],
+        technicalSpecs: form.technicalSpecs || {},
+        seo: form.seo || {},
+        salesContent: form.salesContent || {},
 
         variants: form.variants.map((variant) => ({
           name: String(variant.name || "").trim(),
@@ -1156,6 +1173,77 @@ export default function CreateProduct() {
             </Grid>
             <Grid item xs={12} md={6}>
               <TextField fullWidth label="Shopee Shop ID" value={form.shopeeShopId} onChange={handleChange("shopeeShopId")} helperText="Có thể để trống nếu chỉ kết nối một gian hàng." />
+            </Grid>
+          </Grid>
+        </CardContent>
+      </Card>
+
+      <Card sx={{ mb: 3 }}>
+        <CardContent>
+          <Typography fontWeight={700} mb={2}>
+            Thông số kỹ thuật
+          </Typography>
+          <Grid container spacing={2}>
+            {[
+              ["manufacturer", "Nhà sản xuất"],
+              ["model", "Model / mã mẫu"],
+              ["material", "Chất liệu"],
+              ["length", "Chiều dài (mm)"],
+              ["width", "Chiều rộng (mm)"],
+              ["height", "Chiều cao (mm)"],
+              ["diameter", "Đường kính (mm)"],
+              ["netWeight", "Trọng lượng tịnh (g)"],
+              ["grossWeight", "Trọng lượng đóng gói (g)"],
+              ["tireSize", "Kích thước lốp"],
+              ["tireType", "Loại lốp (TL / TT)"],
+              ["voltage", "Điện áp (V)"],
+              ["power", "Công suất (W)"],
+              ["warranty", "Bảo hành"],
+            ].map(([field, label]) => (
+              <Grid item xs={12} sm={6} md={3} key={field}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label={label}
+                  type={["length", "width", "height", "diameter", "netWeight", "grossWeight", "voltage", "power"].includes(field) ? "number" : "text"}
+                  value={form.technicalSpecs?.[field] ?? ""}
+                  onChange={(event) => handleNestedChange("technicalSpecs", field, event.target.value)}
+                />
+              </Grid>
+            ))}
+            <Grid item xs={12}>
+              <TextField fullWidth size="small" multiline minRows={2} label="Thông số bổ sung" value={form.technicalSpecs.notes || ""} onChange={(event) => handleNestedChange("technicalSpecs", "notes", event.target.value)} />
+            </Grid>
+          </Grid>
+        </CardContent>
+      </Card>
+
+      <Card sx={{ mb: 3 }}>
+        <CardContent>
+          <Typography fontWeight={700} mb={2}>
+            SEO & nội dung bán hàng
+          </Typography>
+          <Grid container spacing={2}>
+            <Grid item xs={12}>
+              <TextField fullWidth size="small" label="Tiêu đề SEO" value={form.seo.title} onChange={(event) => handleNestedChange("seo", "title", event.target.value)} />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField fullWidth size="small" multiline minRows={2} label="Mô tả SEO" value={form.seo.description} onChange={(event) => handleNestedChange("seo", "description", event.target.value)} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField fullWidth size="small" label="Từ khóa SEO (phân cách dấu phẩy)" value={form.seo.keywords.join(", ")} onChange={(event) => handleNestedChange("seo", "keywords", event.target.value.split(",").map((v) => v.trim()).filter(Boolean))} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField fullWidth size="small" label="Hashtag" value={form.seo.hashtags.join(" ")} onChange={(event) => handleNestedChange("seo", "hashtags", event.target.value.split(/\s+/).filter(Boolean))} />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField fullWidth size="small" multiline minRows={3} label="Mô tả bán hàng chi tiết" value={form.salesContent.detailedDescription} onChange={(event) => handleNestedChange("salesContent", "detailedDescription", event.target.value)} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField fullWidth size="small" multiline minRows={2} label="Hướng dẫn lắp đặt" value={form.salesContent.installationGuide} onChange={(event) => handleNestedChange("salesContent", "installationGuide", event.target.value)} />
+            </Grid>
+            <Grid item xs={12} md={6}>
+              <TextField fullWidth size="small" multiline minRows={2} label="Hướng dẫn sử dụng và bảo quản" value={form.salesContent.usageInstructions} onChange={(event) => handleNestedChange("salesContent", "usageInstructions", event.target.value)} />
             </Grid>
           </Grid>
         </CardContent>

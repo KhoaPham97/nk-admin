@@ -11,4 +11,7 @@ export interface Product {
   stock?: number;
   discountPercentage?: number;
   qty?: number;
+  technicalSpecs?: Record<string, any>;
+  seo?: Record<string, any>;
+  salesContent?: Record<string, any>;
 }
