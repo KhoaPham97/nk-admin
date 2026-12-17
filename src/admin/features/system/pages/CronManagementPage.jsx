@@ -33,6 +33,7 @@ export default function CronManagementPage() {
         shopee_auto_stock: String(autoStock?.settings?.intervalMinutes || 5),
         shopee_stock_sync: String(sync?.data?.intervalMinutes || 5),
         shopee_auto_review: String(autoReview?.setting?.intervalMinutes || autoReview?.data?.intervalMinutes || 15),
+        ...(cron?.jobs || []).reduce((acc, job) => { if (job.intervalMinutes) acc[job.id] = String(job.intervalMinutes); return acc; }, {}),
       });
     } catch (e) { setError(e?.message || "Không tải được trạng thái Cron."); }
     finally { setLoading(false); }
@@ -66,6 +67,8 @@ export default function CronManagementPage() {
           const result = await shopeeAutoReviewApi.updateSettings({ intervalMinutes: Number(patch.intervalMinutes) });
           setReview(result?.data || { ...review, ...patch });
         }
+      } else if (patch.intervalMinutes !== undefined) {
+        await shopeeApi.saveCronInterval({ jobId: id, intervalMinutes: Number(patch.intervalMinutes) });
       }
       await refresh(); setNotice("Đã lưu cấu hình Cron.");
     } catch (e) { setError(e?.message || "Không thể cập nhật Cron."); }
@@ -73,8 +76,8 @@ export default function CronManagementPage() {
   };
 
   const enabledOf = (job) => job.id === "shopee_auto_stock" ? stock?.enabled === true : job.id === "shopee_stock_sync" ? stockSync?.enabled === true : job.id === "shopee_auto_review" ? review?.enabled === true : job.enabled !== false;
-  const intervalOf = (id) => id === "shopee_auto_stock" ? stock?.intervalMinutes || 5 : id === "shopee_stock_sync" ? stockSync?.intervalMinutes || 5 : review?.intervalMinutes || 15;
-  const canEdit = (id) => ["shopee_auto_stock", "shopee_stock_sync", "shopee_auto_review"].includes(id);
+  const intervalOf = (id) => id === "shopee_auto_stock" ? stock?.intervalMinutes || 5 : id === "shopee_stock_sync" ? stockSync?.intervalMinutes || 5 : id === "shopee_auto_review" ? review?.intervalMinutes || 15 : status?.jobs?.find((job) => job.id === id)?.intervalMinutes || 5;
+  const canEdit = (id) => id !== "cron_dispatcher" && id !== "cron_dispatcher_failure" && status?.jobs?.some((job) => job.id === id && Number.isFinite(Number(job.intervalMinutes)));
 
   return <Box sx={{ p: { xs: 1, md: 3 }, maxWidth: 1400, mx: "auto" }}>
     <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} spacing={2} mb={3}>
@@ -102,7 +105,7 @@ export default function CronManagementPage() {
             </Box>
             {editable && <Stack direction="row" spacing={1} alignItems="center">
               <TextField select size="small" label="Chu kỳ" value={String(intervalDrafts[job.id] ?? intervalOf(job.id))} disabled={!!saving} onChange={(e) => setIntervalDrafts((p) => ({ ...p, [job.id]: e.target.value }))} sx={{ width: 112 }}>
-                {[5, 10, 15, 30, 60].map((n) => <MenuItem key={n} value={String(n)}>{n} phút</MenuItem>)}
+                {[5, 10, 15, 30, 60, 1440, 43200].map((n) => <MenuItem key={n} value={String(n)}>{n === 1440 ? "24 giờ" : n === 43200 ? "30 ngày" : `${n} phút`}</MenuItem>)}
               </TextField>
               <Button size="small" variant="outlined" disabled={!!saving || Number(intervalDrafts[job.id] ?? intervalOf(job.id)) === Number(intervalOf(job.id))} onClick={() => update(job.id, { intervalMinutes: Number(intervalDrafts[job.id]) })}>Lưu chu kỳ</Button>
               <Button size="small" variant={enabled ? "outlined" : "contained"} color={enabled ? "warning" : "success"} disabled={!!saving} onClick={() => update(job.id, { enabled: !enabled })}>{saving === job.id ? "Đang lưu" : enabled ? "Tắt" : "Bật"}</Button>
