@@ -227,7 +227,9 @@ export const shopeeApi = {
   // ORDER MANAGEMENT
   // ---------------------------------------------------
 
-  getOrders: (params = {}) => get("/orders", withShopId(params)),
+  // Order listing supports all connected shops when shopId is omitted.
+  // The Worker applies shopId only when a specific shop is selected.
+  getOrders: (params = {}) => get("/orders", params),
 
   // Đồng bộ RawData lịch sử đơn Shopee (mỗi lần gọi xử lý một trang 50 đơn).
   getRawDataBackfillStatus: (params = {}) => get("/rawdata-backfill/status", withShopId(params)),
