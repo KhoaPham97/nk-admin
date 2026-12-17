@@ -285,6 +285,7 @@ export const shopeeApi = {
   getStockSyncSettings: () => get("/stock-sync/settings"),
   saveStockSyncSettings: (data = {}) => put("/stock-sync/settings", data),
   runOrderSyncNow: (data = {}) => post("/sync-runs/run", data),
+  runStockSyncNow: (data = {}) => post("/stock-sync/run", data),
 
   updateOrderStatus: (orderSn, data = {}) =>
     put(`/orders/${encode(orderSn)}/status`, data),
