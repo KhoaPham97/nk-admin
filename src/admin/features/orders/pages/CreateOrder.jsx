@@ -822,31 +822,6 @@ const CreateOrder = () => {
                     </Grid>
                   </Paper>
                 )}
-                {selectedProduct && (
-                  <Paper variant="outlined" sx={{ mt: 1, p: 1.25, borderRadius: 2 }}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.75 }}>
-                      <Typography fontWeight={700} variant="body2">Lô hàng trong kho</Typography>
-                      <Chip size="small" label={loadingBatches ? "Đang tải..." : selectedBatches.length + " lô"} />
-                    </Stack>
-                    {loadingBatches ? (
-                      <Typography variant="caption" color="text.secondary">Đang tải mã lô...</Typography>
-                    ) : selectedBatches.length ? (
-                      <Stack spacing={0.5}>
-                        {[...selectedBatches].sort((a,b) => new Date(a.importDate || a.created_at || a.createdAt || 0) - new Date(b.importDate || b.created_at || b.createdAt || 0)).map((batch) => (
-                          <Stack key={batch._id} direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={0.5} sx={{ py: 0.5, borderBottom: "1px solid", borderColor: "divider" }}>
-                            <Box sx={{ minWidth: 0 }}>
-                              <Typography variant="body2" fontWeight={700}>{batch.batchCode || "Chưa có mã lô"}</Typography>
-                              <Typography variant="caption" color="text.secondary">{batch.importDate ? new Date(batch.importDate).toLocaleDateString("vi-VN") : "Ngày nhập chưa rõ"}</Typography>
-                            </Box>
-                            <Typography variant="body2">Còn {getBatchAvailableQty(batch)} / {getNumber(batch.remainingQty)} cái</Typography>
-                          </Stack>
-                        ))}
-                      </Stack>
-                    ) : (
-                      <Typography variant="caption" color="error">Không tìm thấy lô còn hàng cho phân loại này.</Typography>
-                    )}
-                  </Paper>
-                )}
               </CardContent>
             </Card>
 
@@ -1163,6 +1138,31 @@ const CreateOrder = () => {
                         />
                       </Stack>
                     </Stack>
+                  </Paper>
+                )}
+                {selectedProduct && (
+                  <Paper variant="outlined" sx={{ mt: 1, p: 1.25, borderRadius: 2 }}>
+                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.75 }}>
+                      <Typography fontWeight={700} variant="body2">Lô hàng trong kho</Typography>
+                      <Chip size="small" label={loadingBatches ? "Đang tải..." : selectedBatches.length + " lô"} />
+                    </Stack>
+                    {loadingBatches ? (
+                      <Typography variant="caption" color="text.secondary">Đang tải mã lô...</Typography>
+                    ) : selectedBatches.length ? (
+                      <Stack spacing={0.5}>
+                        {[...selectedBatches].sort((a,b) => new Date(a.importDate || a.created_at || a.createdAt || 0) - new Date(b.importDate || b.created_at || b.createdAt || 0)).map((batch) => (
+                          <Stack key={batch._id} direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={0.5} sx={{ py: 0.5, borderBottom: "1px solid", borderColor: "divider" }}>
+                            <Box sx={{ minWidth: 0 }}>
+                              <Typography variant="body2" fontWeight={700}>{batch.batchCode || "Chưa có mã lô"}</Typography>
+                              <Typography variant="caption" color="text.secondary">{batch.importDate ? new Date(batch.importDate).toLocaleDateString("vi-VN") : "Ngày nhập chưa rõ"}</Typography>
+                            </Box>
+                            <Typography variant="body2">Còn {getBatchAvailableQty(batch)} / {getNumber(batch.remainingQty)} cái</Typography>
+                          </Stack>
+                        ))}
+                      </Stack>
+                    ) : (
+                      <Typography variant="caption" color="error">Không tìm thấy lô còn hàng cho phân loại này.</Typography>
+                    )}
                   </Paper>
                 )}
               </CardContent>
