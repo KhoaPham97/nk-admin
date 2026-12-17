@@ -40,6 +40,7 @@ const STATUS_LABELS = {
   partial: "Hoàn tất có lỗi",
   failed: "Thất bại",
   skipped: "Bỏ qua",
+  blocked: "Bị chặn",
 };
 
 export default function ShopeeOrderSyncMonitor() {
@@ -77,6 +78,17 @@ export default function ShopeeOrderSyncMonitor() {
   }, [refresh]);
 
   const activeRun = status?.running || null;
+  const cronFailures = (cronStatus?.jobs || []).filter((job) => ["failed", "partial", "blocked"].includes(job.latest?.status));
+  const getCronErrors = (run) => {
+    if (!run) return [];
+    const errors = [];
+    if (run.errorMessage || run.error) errors.push(String(run.errorMessage || run.error));
+    if (Array.isArray(run.errorDetails)) errors.push(...run.errorDetails.map((item) => typeof item === "string" ? item : (item.message || JSON.stringify(item))));
+    if (Array.isArray(run.result?.errors)) errors.push(...run.result.errors.map((item) => typeof item === "string" ? item : (item.error || item.message || JSON.stringify(item))));
+    if (run.result?.delivery?.error) errors.push(String(run.result.delivery.error));
+    if (Array.isArray(run.result?.results)) run.result.results.forEach((item) => { if (item?.status === "failed" || item?.error || item?.message) errors.push(item.error || item.message || JSON.stringify(item)); });
+    return [...new Set(errors.filter(Boolean))];
+  };
   const lastRun = status?.latest || history.find((run) => run.status !== "running") || null;
   const nextScheduledRun = new Date((Math.floor(Date.now() / 300000) + 1) * 300000);
   const scheduleEnabled = status?.backgroundJobsEnabled !== false;
@@ -164,8 +176,15 @@ export default function ShopeeOrderSyncMonitor() {
         <div className="som-panel som-cron-panel">
           <div className="som-panel-heading">
             <div><h3>Lịch chạy tự động trên Cloudflare Worker</h3><p>Đã ghi nhận lần chạy từ Worker · Giờ Việt Nam (UTC+7)</p></div>
-            <span className="som-pill">{cronStatus.jobs.length} tác vụ</span>
+            <span className={"som-pill " + (cronFailures.length ? "status-failed" : "status-success")}>{cronFailures.length ? cronFailures.length + " tác vụ có lỗi" : cronStatus.jobs.length + " tác vụ"}</span>
           </div>
+          {cronStatus.summary && <div className="som-cron-summary">
+            <span>{number(cronStatus.summary.total)} tác vụ</span>
+            <span className="is-failed">{number(cronStatus.summary.failed)} thất bại</span>
+            <span className="is-partial">{number(cronStatus.summary.partial)} có lỗi một phần</span>
+            <span>{number(cronStatus.summary.blocked)} bị chặn</span>
+            <span>{number(cronStatus.summary.running)} đang chạy</span>
+          </div>}
           <div className="som-cron-grid">
             {cronStatus.jobs.map((job) => (
               <article className="som-cron-item" key={job.id}>
@@ -177,7 +196,11 @@ export default function ShopeeOrderSyncMonitor() {
                 </div>
                 <code>{job.cron} UTC</code>
                 <small>Lần chạy: {formatDate(job.latest?.finishedAt || job.latest?.startedAt)}</small>
-                {(job.latest?.error || job.latest?.result?.delivery?.error) && <small className="som-cron-error">{job.latest.error || job.latest.result.delivery.error}</small>}
+                {getCronErrors(job.latest).length > 0 && <details className="som-cron-error-details" open={["failed", "partial", "blocked"].includes(job.latest?.status)}>
+                  <summary>{getCronErrors(job.latest).length} lỗi/chi tiết cần xử lý</summary>
+                  <ul>{getCronErrors(job.latest).map((message, index) => <li key={index}>{message}</li>)}</ul>
+                </details>}
+                {job.latest?.status === "running" && <small className="som-cron-running">Tác vụ đang thực thi, chưa có kết quả cuối.</small>}
               </article>
             ))}
           </div>
