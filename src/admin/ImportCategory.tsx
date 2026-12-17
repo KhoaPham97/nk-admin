@@ -174,13 +174,6 @@ const ImportCategory = () => {
         >
           Thêm hàng
         </button>
-        <button
-          style={{ marginLeft: "20px" }}
-          className="btn btn-secondary float-end mt-2 mb-2"
-          onClick={() => 
-        >
-          Thêm
-        </button>
       </div>
       <Table
         header={header}
