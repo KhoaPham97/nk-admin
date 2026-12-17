@@ -16,6 +16,7 @@ export default function CronManagementPage() {
   const [expanded, setExpanded] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState("");
+  const [runningJob, setRunningJob] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [intervalDrafts, setIntervalDrafts] = useState({});
@@ -75,6 +76,23 @@ export default function CronManagementPage() {
     finally { setSaving(""); }
   };
 
+  const runManual = async (job) => {
+    setRunningJob(job.id); setError(""); setNotice("");
+    try {
+      let result;
+      if (job.id === "shopee_order_sync") result = await shopeeApi.runOrderSyncNow();
+      else if (job.id === "shopee_auto_stock") result = await shopeeApi.runAutoStockNow();
+      else if (job.id === "shopee_stock_sync") result = await shopeeApi.runStockSyncNow();
+      else if (job.id === "shopee_auto_review") result = await shopeeAutoReviewApi.runNow();
+      else throw new Error("Cron này chưa có API chạy thủ công.");
+      if (result?.success === false) throw new Error(result.message || result.error || "Cron chạy không thành công.");
+      setNotice(`Đã gửi lệnh chạy thủ công: ${job.name}. ${result?.message || ""}`);
+      await refresh();
+    } catch (e) { setError(e?.message || "Không thể chạy Cron thủ công."); }
+    finally { setRunningJob(""); }
+  };
+  const canRunManual = (id) => ["shopee_order_sync", "shopee_auto_stock", "shopee_stock_sync", "shopee_auto_review"].includes(id);
+
   const enabledOf = (job) => job.id === "shopee_auto_stock" ? stock?.enabled === true : job.id === "shopee_stock_sync" ? stockSync?.enabled === true : job.id === "shopee_auto_review" ? review?.enabled === true : job.enabled !== false;
   const intervalOf = (id) => id === "shopee_auto_stock" ? stock?.intervalMinutes || 5 : id === "shopee_stock_sync" ? stockSync?.intervalMinutes || 5 : id === "shopee_auto_review" ? review?.intervalMinutes || 15 : status?.jobs?.find((job) => job.id === id)?.intervalMinutes || 5;
   const canEdit = (id) => id !== "cron_dispatcher" && id !== "cron_dispatcher_failure" && status?.jobs?.some((job) => job.id === id && Number.isFinite(Number(job.intervalMinutes)));
@@ -110,6 +128,7 @@ export default function CronManagementPage() {
               </TextField>
               <Button size="small" variant="outlined" disabled={!!saving || Number(intervalDrafts[job.id] ?? intervalOf(job.id)) === Number(intervalOf(job.id))} onClick={() => update(job.id, { intervalMinutes: Number(intervalDrafts[job.id]) })}>Lưu chu kỳ</Button>
               {canToggle(job.id) && <Button size="small" variant={enabled ? "outlined" : "contained"} color={enabled ? "warning" : "success"} disabled={!!saving} onClick={() => update(job.id, { enabled: !enabled })}>{saving === job.id ? "Đang lưu" : enabled ? "Tắt" : "Bật"}</Button>}
+              <Button size="small" variant="contained" color="primary" disabled={!canRunManual(job.id) || !!runningJob || !!saving} onClick={() => runManual(job)}>{runningJob === job.id ? "Đang chạy…" : "Chạy thủ công"}</Button>
             </Stack>}
             <Button size="small" endIcon={open ? <ExpandLess /> : <ExpandMore />} onClick={() => setExpanded((p) => ({ ...p, [job.id]: !p[job.id] }))}>Chi tiết</Button>
           </Stack>
