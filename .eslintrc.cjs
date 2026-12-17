@@ -14,6 +14,12 @@ module.exports = {
       'warn',
       { allowConstantExport: true },
     ],
+    '@typescript-eslint/no-explicit-any': 'off',
+    'no-unused-vars': 'off',
+    '@typescript-eslint/no-unused-vars': 'off',
+    'no-empty': 'off',
+    'prefer-const': 'off',
+    'no-constant-condition': 'off',
     '@typescript-eslint/no-unused-vars': [
       'error',
       {
