@@ -40,6 +40,7 @@ import PriceChangeIcon from "@mui/icons-material/PriceChange";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import { PackageSearch, Barcode } from "lucide-react";
 import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
+import ScheduleIcon from "@mui/icons-material/Schedule";
 interface Props {
   drawerWidth: number;
   mobileOpen: boolean;
@@ -81,6 +82,7 @@ const MENU_HELP: Record<string, string> = {
   "Quản lý Shopee": "Quản lý kết nối Shopee, đơn hàng, sản phẩm, tồn kho và các chức năng đồng bộ.",
   "Quản lý TikTok Shop": "Kết nối TikTok Shop Open API, quản lý đơn hàng, sản phẩm, ánh xạ SKU, tồn kho và thống kê.",
   "Cài đặt": "Thiết lập các tùy chọn và cấu hình hoạt động của hệ thống.",
+  "Quản lý Cron": "Theo dõi từng tác vụ tự động, cấu hình lịch chạy và xem lịch sử, lỗi chi tiết trên Cloudflare Worker.",
   "Kê khai thuế": "Tổng hợp doanh thu, hoàn hàng, phí sàn và thuế khấu trừ; quản lý riêng hồ sơ cá nhân và công ty.",
 };
 
@@ -305,6 +307,11 @@ const AdminSidebar = ({
     {
       title: "HỆ THỐNG",
       items: [
+        {
+          label: "Quản lý Cron",
+          icon: <ScheduleIcon />,
+          path: "/admin/cron",
+        },
         {
           label: "Cài đặt",
           icon: <SettingsIcon />,
