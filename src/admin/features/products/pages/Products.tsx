@@ -449,6 +449,21 @@ const Products = () => {
     setErrorMessage("");
   };
 
+  const updateProductNestedField = (group: string, field: string, value: any) => {
+    if (!selectedProduct) return;
+    const current = selectedProduct[group] || {};
+    setSelectedProduct({
+      ...selectedProduct,
+      [group]: {
+        ...current,
+        [field]: value,
+      },
+    });
+    setDirty(true);
+    setSaveMessage("");
+    setErrorMessage("");
+  };
+
   const changeCompatibleVehicles = (values: string[]) => {
     if (!selectedProduct) return;
 
@@ -2221,6 +2236,84 @@ const Products = () => {
                       updateProductField("description", event.target.value)
                     }
                   />
+                </CardContent>
+              </Card>
+
+              {/* TECHNICAL DATA */}
+              <Card sx={panelSx}>
+                <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
+                  <SectionHeading
+                    icon={<CategoryOutlinedIcon fontSize="small" />}
+                    title="Thông số kỹ thuật"
+                    subtitle="Dữ liệu kỹ thuật riêng của sản phẩm; trường không áp dụng có thể để trống"
+                  />
+                  <Grid container spacing={2}>
+                    <Grid size={{ xs: 12, md: 4 }}>
+                      <TextField fullWidth label="Nhà sản xuất" value={selectedProduct.technicalSpecs?.manufacturer || ""} onChange={(event) => updateProductNestedField("technicalSpecs", "manufacturer", event.target.value)} />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 4 }}>
+                      <TextField fullWidth label="Model / mã mẫu" value={selectedProduct.technicalSpecs?.model || ""} onChange={(event) => updateProductNestedField("technicalSpecs", "model", event.target.value)} />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 4 }}>
+                      <TextField fullWidth label="Chất liệu" value={selectedProduct.technicalSpecs?.material || ""} onChange={(event) => updateProductNestedField("technicalSpecs", "material", event.target.value)} />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 3 }}>
+                      <TextField fullWidth label="Chiều dài (mm)" type="number" value={selectedProduct.technicalSpecs?.length ?? ""} onChange={(event) => updateProductNestedField("technicalSpecs", "length", event.target.value === "" ? null : Number(event.target.value))} />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 3 }}>
+                      <TextField fullWidth label="Chiều rộng (mm)" type="number" value={selectedProduct.technicalSpecs?.width ?? ""} onChange={(event) => updateProductNestedField("technicalSpecs", "width", event.target.value === "" ? null : Number(event.target.value))} />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 3 }}>
+                      <TextField fullWidth label="Chiều cao (mm)" type="number" value={selectedProduct.technicalSpecs?.height ?? ""} onChange={(event) => updateProductNestedField("technicalSpecs", "height", event.target.value === "" ? null : Number(event.target.value))} />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 3 }}>
+                      <TextField fullWidth label="Đường kính (mm)" type="number" value={selectedProduct.technicalSpecs?.diameter ?? ""} onChange={(event) => updateProductNestedField("technicalSpecs", "diameter", event.target.value === "" ? null : Number(event.target.value))} />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 3 }}>
+                      <TextField fullWidth label="Trọng lượng tịnh (g)" type="number" value={selectedProduct.technicalSpecs?.netWeight ?? ""} onChange={(event) => updateProductNestedField("technicalSpecs", "netWeight", event.target.value === "" ? null : Number(event.target.value))} />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 3 }}>
+                      <TextField fullWidth label="Trọng lượng đóng gói (g)" type="number" value={selectedProduct.technicalSpecs?.grossWeight ?? ""} onChange={(event) => updateProductNestedField("technicalSpecs", "grossWeight", event.target.value === "" ? null : Number(event.target.value))} />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 3 }}>
+                      <TextField fullWidth label="Kích thước lốp" value={selectedProduct.technicalSpecs?.tireSize || ""} onChange={(event) => updateProductNestedField("technicalSpecs", "tireSize", event.target.value)} placeholder="Ví dụ: 90/90-10" />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 3 }}>
+                      <TextField fullWidth label="Loại lốp" value={selectedProduct.technicalSpecs?.tireType || ""} onChange={(event) => updateProductNestedField("technicalSpecs", "tireType", event.target.value)} placeholder="TL / TT" />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 3 }}>
+                      <TextField fullWidth label="Điện áp (V)" type="number" value={selectedProduct.technicalSpecs?.voltage ?? ""} onChange={(event) => updateProductNestedField("technicalSpecs", "voltage", event.target.value === "" ? null : Number(event.target.value))} />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 3 }}>
+                      <TextField fullWidth label="Công suất (W)" type="number" value={selectedProduct.technicalSpecs?.power ?? ""} onChange={(event) => updateProductNestedField("technicalSpecs", "power", event.target.value === "" ? null : Number(event.target.value))} />
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 3 }}>
+                      <TextField fullWidth label="Bảo hành" value={selectedProduct.technicalSpecs?.warranty || ""} onChange={(event) => updateProductNestedField("technicalSpecs", "warranty", event.target.value)} />
+                    </Grid>
+                    <Grid size={{ xs: 12 }}>
+                      <TextField fullWidth multiline minRows={2} label="Thông số bổ sung" value={selectedProduct.technicalSpecs?.notes || ""} onChange={(event) => updateProductNestedField("technicalSpecs", "notes", event.target.value)} />
+                    </Grid>
+                  </Grid>
+                </CardContent>
+              </Card>
+
+              {/* SEO AND SALES CONTENT */}
+              <Card sx={panelSx}>
+                <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
+                  <SectionHeading
+                    icon={<EditOutlinedIcon fontSize="small" />}
+                    title="SEO & nội dung bán hàng"
+                    subtitle="Tiêu đề, từ khóa và mô tả dùng cho website và sàn thương mại điện tử"
+                  />
+                  <Stack spacing={2}>
+                    <TextField fullWidth label="Tiêu đề SEO" value={selectedProduct.seo?.title || ""} onChange={(event) => updateProductNestedField("seo", "title", event.target.value)} />
+                    <TextField fullWidth multiline minRows={2} label="Mô tả SEO" value={selectedProduct.seo?.description || ""} onChange={(event) => updateProductNestedField("seo", "description", event.target.value)} />
+                    <TextField fullWidth label="Từ khóa SEO (phân cách bằng dấu phẩy)" value={Array.isArray(selectedProduct.seo?.keywords) ? selectedProduct.seo.keywords.join(", ") : selectedProduct.seo?.keywords || ""} onChange={(event) => updateProductNestedField("seo", "keywords", event.target.value.split(",").map((value) => value.trim()).filter(Boolean))} />
+                    <TextField fullWidth label="Hashtag (phân cách bằng dấu cách)" value={Array.isArray(selectedProduct.seo?.hashtags) ? selectedProduct.seo.hashtags.join(" ") : selectedProduct.seo?.hashtags || ""} onChange={(event) => updateProductNestedField("seo", "hashtags", event.target.value.split(/\s+/).map((value) => value.trim()).filter(Boolean))} />
+                    <TextField fullWidth multiline minRows={3} label="Mô tả bán hàng chi tiết" value={selectedProduct.salesContent?.detailedDescription || ""} onChange={(event) => updateProductNestedField("salesContent", "detailedDescription", event.target.value)} />
+                    <TextField fullWidth multiline minRows={2} label="Hướng dẫn lắp đặt" value={selectedProduct.salesContent?.installationGuide || ""} onChange={(event) => updateProductNestedField("salesContent", "installationGuide", event.target.value)} />
+                    <TextField fullWidth multiline minRows={2} label="Hướng dẫn sử dụng và bảo quản" value={selectedProduct.salesContent?.usageInstructions || ""} onChange={(event) => updateProductNestedField("salesContent", "usageInstructions", event.target.value)} />
+                  </Stack>
                 </CardContent>
               </Card>
 
