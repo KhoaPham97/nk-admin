@@ -281,7 +281,7 @@ export const shopeeApi = {
   getOrderSyncHistory: (params = {}) => get("/sync-runs/history", params),
   getOrderSyncRun: (id) => get(`/sync-runs/${encode(id)}`),
   getCronStatus: () => get("/cron/status"),
-  runOrderSyncNow: () => post("/sync-runs/run"),
+  runOrderSyncNow: (data = {}) => post("/sync-runs/run", data),
 
   updateOrderStatus: (orderSn, data = {}) =>
     put(`/orders/${encode(orderSn)}/status`, data),
