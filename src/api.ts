@@ -51,9 +51,9 @@ export const API_ENDPOINTS = {
   CUSTOMERS: `${BASE_URL}/customers`,
 
   // ORDERS
-  ORDERS: `${BASE_URL}/order`,
-  ORDER: `${BASE_URL}/order`,
-  SYNC_ORDER_VARIANTS: `${BASE_URL}/order/sync-variants`,
+  ORDERS: `${BASE_URL}/orders`,
+  ORDER: `${BASE_URL}/orders`,
+  SYNC_ORDER_VARIANTS: `${BASE_URL}/orders/sync-variants`,
 
   // ANALYTICS
   ANALYTICS_DASHBOARD: `${BASE_URL}/analytics/dashboard`,
