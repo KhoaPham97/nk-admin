@@ -48,6 +48,28 @@ const getNumber = (value) => {
   return Number.isFinite(number) ? number : 0;
 };
 
+const getBatchAvailableQty = (batch) =>
+  Math.max(0, getNumber(batch?.remainingQty) - getNumber(batch?.reservedQty));
+
+const buildFifoBatchPreview = (batches, quantity) => {
+  let remaining = Math.max(0, getNumber(quantity));
+  const sorted = [...(Array.isArray(batches) ? batches : [])].sort((a, b) => {
+    const dateA = new Date(a.importDate || a.created_at || a.createdAt || 0).getTime();
+    const dateB = new Date(b.importDate || b.created_at || b.createdAt || 0).getTime();
+    return dateA - dateB;
+  });
+  const allocations = [];
+  for (const batch of sorted) {
+    if (remaining <= 0) break;
+    const availableQty = getBatchAvailableQty(batch);
+    const take = Math.min(availableQty, remaining);
+    if (take <= 0) continue;
+    allocations.push({ batchId: batch._id, batchCode: batch.batchCode || "Chưa có mã lô", qty: take, availableQty, unitCost: getNumber(batch.unitCost) });
+    remaining -= take;
+  }
+  return { allocations, unallocatedQty: remaining };
+};
+
 const CreateOrder = () => {
   const navigate = useNavigate();
 
@@ -56,6 +78,8 @@ const CreateOrder = () => {
   // =========================================================
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
+  const [selectedBatches, setSelectedBatches] = useState([]);
+  const [loadingBatches, setLoadingBatches] = useState(false);
 
   // Search sản phẩm trực tiếp từ API
   const [productSearch, setProductSearch] = useState("");
@@ -199,6 +223,35 @@ const CreateOrder = () => {
     return Number.isInteger(count) && count > 0 ? count : 1;
   }, [selectedVariantData]);
 
+  useEffect(() => {
+    let active = true;
+    const loadBatches = async () => {
+      if (!selectedProduct?._id) {
+        setSelectedBatches([]);
+        return;
+      }
+      try {
+        setLoadingBatches(true);
+        const params = { productId: selectedProduct._id, page: 1, limit: 100, onlyRemaining: true };
+        if (selectedVariantData?.variantCode) {
+          params.variantCode = selectedVariantData.variantCode;
+          params.variantName = selectedVariantData.name || "";
+        } else if (selectedVariantData?.name) params.variantName = selectedVariantData.name;
+        else params.variantCode = "";
+        const response = await axios.get(API_ENDPOINTS.INVENTORY_BATCHES, { params });
+        const rows = response?.data?.batches || response?.data?.data || [];
+        if (active) setSelectedBatches(Array.isArray(rows) ? rows : []);
+      } catch (error) {
+        console.error("Load order inventory batches:", error);
+        if (active) setSelectedBatches([]);
+      } finally {
+        if (active) setLoadingBatches(false);
+      }
+    };
+    loadBatches();
+    return () => { active = false; };
+  }, [selectedProduct?._id, selectedVariantData?.variantCode, selectedVariantData?.name]);
+
   // =========================================================
   // CURRENT PRODUCT PRICE
   // =========================================================
@@ -307,12 +360,27 @@ const CreateOrder = () => {
         alert("Biến thể vừa thay đổi hoặc không còn tồn tại. Vui lòng chọn lại.");
         return;
       }
-      const freshStock = selectedVariant
+      const productAvailable = selectedVariant
         ? getNumber(variant?.availableQty ?? (getNumber(variant?.qty) - getNumber(variant?.reservedQty)))
         : getNumber(freshProduct.availableQty ?? (getNumber(freshProduct.qty) - getNumber(freshProduct.reservedQty)));
+      const batchResponse = await axios.get(API_ENDPOINTS.INVENTORY_BATCHES, {
+        params: {
+          productId: freshProduct._id, page: 1, limit: 100, onlyRemaining: true,
+          ...(variant?.variantCode ? { variantCode: variant.variantCode, variantName: variant.name || "" } : variant?.name ? { variantName: variant.name } : { variantCode: "" }),
+        },
+      });
+      const freshBatches = batchResponse?.data?.batches || [];
+      const batchAvailable = freshBatches.reduce((sum, batch) => sum + getBatchAvailableQty(batch), 0);
+      const freshStock = Math.min(productAvailable, batchAvailable);
       if (qty > freshStock) {
         setSelectedProduct(freshProduct);
-        alert("Tồn khả dụng vừa cập nhật: chỉ còn " + Math.max(0, freshStock) + " cái.");
+        setSelectedBatches(freshBatches);
+        alert("Tồn khả dụng theo lô hiện tại: chỉ còn " + Math.max(0, freshStock) + " cái.");
+        return;
+      }
+      const batchPreview = buildFifoBatchPreview(freshBatches, qty);
+      if (batchPreview.unallocatedQty > 0) {
+        alert("Các lô chưa đủ số lượng. Còn thiếu " + batchPreview.unallocatedQty + " cái.");
         return;
       }
 
@@ -337,6 +405,8 @@ const CreateOrder = () => {
           ...newItems[existingIndex],
           qty: newQty,
           stock: freshStock,
+          batchLots: freshBatches,
+          batchPreview: buildFifoBatchPreview(freshBatches, newQty).allocations,
           total: newQty * newItems[existingIndex].price,
         };
         setItems(newItems);
@@ -351,6 +421,8 @@ const CreateOrder = () => {
           unitCost: getNumber(variant?.unitCost ?? freshProduct.unitCost),
           qty,
           stock: freshStock,
+          batchLots: freshBatches,
+          batchPreview: batchPreview.allocations,
           thumbnail: freshProduct.thumbnail || "",
           total: price * qty,
         }]);
@@ -385,9 +457,15 @@ const CreateOrder = () => {
         return prev;
       }
 
+      const batchPreview = buildFifoBatchPreview(item.batchLots || [], newQty);
+      if (batchPreview.unallocatedQty > 0) {
+        alert("Các lô hiện có chỉ đủ " + (newQty - batchPreview.unallocatedQty) + " cái.");
+        return prev;
+      }
       newItems[index] = {
         ...item,
         qty: newQty,
+        batchPreview: batchPreview.allocations,
         total: newQty * item.price,
       };
 
@@ -742,6 +820,31 @@ const CreateOrder = () => {
                         </Typography>
                       </Grid>
                     </Grid>
+                  </Paper>
+                )}
+                {selectedProduct && (
+                  <Paper variant="outlined" sx={{ mt: 1, p: 1.25, borderRadius: 2 }}>
+                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 0.75 }}>
+                      <Typography fontWeight={700} variant="body2">Lô hàng trong kho</Typography>
+                      <Chip size="small" label={loadingBatches ? "Đang tải..." : selectedBatches.length + " lô"} />
+                    </Stack>
+                    {loadingBatches ? (
+                      <Typography variant="caption" color="text.secondary">Đang tải mã lô...</Typography>
+                    ) : selectedBatches.length ? (
+                      <Stack spacing={0.5}>
+                        {[...selectedBatches].sort((a,b) => new Date(a.importDate || a.created_at || a.createdAt || 0) - new Date(b.importDate || b.created_at || b.createdAt || 0)).map((batch) => (
+                          <Stack key={batch._id} direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={0.5} sx={{ py: 0.5, borderBottom: "1px solid", borderColor: "divider" }}>
+                            <Box sx={{ minWidth: 0 }}>
+                              <Typography variant="body2" fontWeight={700}>{batch.batchCode || "Chưa có mã lô"}</Typography>
+                              <Typography variant="caption" color="text.secondary">{batch.importDate ? new Date(batch.importDate).toLocaleDateString("vi-VN") : "Ngày nhập chưa rõ"}</Typography>
+                            </Box>
+                            <Typography variant="body2">Còn {getBatchAvailableQty(batch)} / {getNumber(batch.remainingQty)} cái</Typography>
+                          </Stack>
+                        ))}
+                      </Stack>
+                    ) : (
+                      <Typography variant="caption" color="error">Không tìm thấy lô còn hàng cho phân loại này.</Typography>
+                    )}
                   </Paper>
                 )}
               </CardContent>
@@ -1183,6 +1286,13 @@ const CreateOrder = () => {
                               </Typography>
                             )}
 
+                            <Box sx={{ mt: 0.5, display: "flex", gap: 0.5, flexWrap: "wrap", alignItems: "center" }}>
+                              <Typography variant="caption" color="text.secondary">Lô FIFO:</Typography>
+                              {(item.batchPreview || []).map((allocation) => (
+                                <Chip key={allocation.batchId} size="small" variant="outlined" color="info" label={allocation.batchCode + " · " + allocation.qty} />
+                              ))}
+                              {!(item.batchPreview || []).length && <Typography variant="caption" color="error">Chưa có lô phân bổ</Typography>}
+                            </Box>
                             <Typography variant="body2" color="text.secondary">
                               {formatMoney(item.price)}
                             </Typography>
