@@ -68,6 +68,9 @@ const CreateOrder = () => {
   // CUSTOMER
   // =========================================================
   const [customer, setCustomer] = useState(null);
+  const [guestCustomerName, setGuestCustomerName] = useState("");
+  const [guestCustomerPhone, setGuestCustomerPhone] = useState("");
+  const [guestCustomerAddress, setGuestCustomerAddress] = useState("");
 
   // =========================================================
   // PRODUCT
@@ -88,6 +91,7 @@ const CreateOrder = () => {
   const [shippingFee, setShippingFee] = useState(0);
   const [trackingNumber, setTrackingNumber] = useState("");
   const [paidAmount, setPaidAmount] = useState(0);
+  const [paidAmountTouched, setPaidAmountTouched] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("cash");
 
   const [note, setNote] = useState("");
@@ -410,8 +414,8 @@ const CreateOrder = () => {
   }, [subtotal, discount, shippingFee]);
   // Tự động cập nhật số tiền đã thanh toán bằng tổng tiền
   useEffect(() => {
-    setPaidAmount(totalAmount);
-  }, [totalAmount]);
+    if (!paidAmountTouched) setPaidAmount(totalAmount);
+  }, [totalAmount, paidAmountTouched]);
   const debt = useMemo(() => {
     return Math.max(0, totalAmount - getNumber(paidAmount));
   }, [totalAmount, paidAmount]);
@@ -437,6 +441,9 @@ const CreateOrder = () => {
 
       const payload = {
         customerId: customer?._id || null,
+        customerName: customer ? customer.name : guestCustomerName.trim(),
+        customerPhone: customer ? customer.phone : guestCustomerPhone.trim(),
+        customerAddress: customer ? customer.address : guestCustomerAddress.trim(),
 
         items: items.map((item) => ({
           productId: item.productId,
@@ -672,6 +679,23 @@ const CreateOrder = () => {
                     />
                   )}
                 />
+
+                {!customer && (
+                  <Grid container spacing={1.25} sx={{ mt: 0.25 }}>
+                    <Grid item xs={12} sm={4}>
+                      <TextField fullWidth required size="small" label="Tên khách hàng" value={guestCustomerName} onChange={(e) => setGuestCustomerName(e.target.value)} />
+                    </Grid>
+                    <Grid item xs={12} sm={4}>
+                      <TextField fullWidth required size="small" label="Số điện thoại" value={guestCustomerPhone} onChange={(e) => setGuestCustomerPhone(e.target.value)} inputProps={{ maxLength: 20 }} />
+                    </Grid>
+                    <Grid item xs={12} sm={4}>
+                      <TextField fullWidth required size="small" label="Địa chỉ nhận hàng" value={guestCustomerAddress} onChange={(e) => setGuestCustomerAddress(e.target.value)} />
+                    </Grid>
+                    <Grid item xs={12}>
+                      <Typography variant="caption" color="text.secondary">Khách lẻ không cần tạo hồ sơ khách hàng. Thông tin này sẽ được lưu trực tiếp trên đơn.</Typography>
+                    </Grid>
+                  </Grid>
+                )}
 
                 {customer && (
                   <Paper
@@ -1362,9 +1386,10 @@ const CreateOrder = () => {
                   type="number"
                   label="Đã thanh toán"
                   value={paidAmount}
-                  onChange={(e) =>
-                    setPaidAmount(Math.max(0, Number(e.target.value) || 0))
-                  }
+                  onChange={(e) => {
+                    setPaidAmountTouched(true);
+                    setPaidAmount(Math.max(0, Number(e.target.value) || 0));
+                  }}
                   inputProps={{
                     min: 0,
                     max: totalAmount,
