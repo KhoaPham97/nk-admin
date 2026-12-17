@@ -232,7 +232,7 @@ const CreateOrder = () => {
       }
       try {
         setLoadingBatches(true);
-        const params = { productId: selectedProduct._id, page: 1, limit: 100, onlyRemaining: true };
+        const params = { productId: selectedProduct._id, page: 1, limit: 100, onlyRemaining: true, sort: "oldest" };
         if (selectedVariantData?.variantCode) {
           params.variantCode = selectedVariantData.variantCode;
           params.variantName = selectedVariantData.name || "";
@@ -367,7 +367,7 @@ const CreateOrder = () => {
         : getNumber(freshProduct.availableQty ?? (getNumber(freshProduct.qty) - getNumber(freshProduct.reservedQty)));
       const batchResponse = await axios.get(API_ENDPOINTS.INVENTORY_BATCHES, {
         params: {
-          productId: freshProduct._id, page: 1, limit: 100, onlyRemaining: true,
+          productId: freshProduct._id, page: 1, limit: 100, onlyRemaining: true, sort: "oldest",
           ...(variant?.variantCode ? { variantCode: variant.variantCode, variantName: variant.name || "" } : variant?.name ? { variantName: variant.name } : { variantCode: "" }),
         },
       });
