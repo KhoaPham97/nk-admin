@@ -42,7 +42,7 @@ const STATUS_LABELS = {
   skipped: "Bỏ qua",
 };
 
-export default function ShopeeOrderSyncMonitor() {
+export default function ShopeeOrderSyncMonitor({ selectedShopId }) {
   const [status, setStatus] = useState(null);
   const [history, setHistory] = useState([]);
   const [cronStatus, setCronStatus] = useState(null);
@@ -50,6 +50,7 @@ export default function ShopeeOrderSyncMonitor() {
   const [loading, setLoading] = useState(true);
   const [runningNow, setRunningNow] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
 
   const refresh = useCallback(async () => {
@@ -91,18 +92,24 @@ export default function ShopeeOrderSyncMonitor() {
   }, [selectedRun, liveOrders, search]);
 
   const runNow = async () => {
+    if (!selectedShopId || runningNow || activeRun) return;
     setRunningNow(true);
     setError("");
+    setNotice("");
     try {
-      const result = await shopeeApi.runOrderSyncNow();
+      const result = await shopeeApi.runOrderSyncNow({ shopId: selectedShopId });
       if (result?.runId) {
         const detail = await shopeeApi.getOrderSyncRun(result.runId);
         setSelectedRun(detail?.run || null);
       }
       await refresh();
+      setNotice("Đồng bộ hoàn tất: " + Number(result?.fetched || 0).toLocaleString("vi-VN") + " đơn lấy về, " + Number(result?.saved || 0).toLocaleString("vi-VN") + " đơn đã lưu.");
     } catch (err) {
-      setError(err?.message || "Không thể chạy đồng bộ ngay.");
+      const details = Array.isArray(err?.data?.errors)
+        ? err.data.errors.map((item) => "Shop " + (item.shopId || "—") + ": " + (item.error || "Lỗi không xác định")).join(" · ")
+        : "";
       await refresh();
+      setError(details || err?.message || "Không thể chạy đồng bộ ngay.");
     } finally {
       setRunningNow(false);
     }
@@ -132,7 +139,7 @@ export default function ShopeeOrderSyncMonitor() {
           <button className="som-button som-button-light" onClick={refresh} disabled={loading}>
             <RefreshCw size={16} className={loading ? "som-spin" : ""} /> Làm mới
           </button>
-          <button className="som-button som-button-primary" onClick={runNow} disabled={runningNow || Boolean(activeRun)}>
+          <button className="som-button som-button-primary" onClick={runNow} disabled={!selectedShopId || runningNow || Boolean(activeRun)}>
             {runningNow || activeRun ? <LoaderCircle size={16} className="som-spin" /> : <Play size={16} />}
             Đồng bộ ngay
           </button>
@@ -140,6 +147,8 @@ export default function ShopeeOrderSyncMonitor() {
       </div>
 
       {error && <div className="som-alert"><AlertCircle size={17} />{error}</div>}
+      {notice && <div className="som-live-note"><CheckCircle2 size={16} />{notice}</div>}
+      {!selectedShopId && <div className="som-alert"><AlertCircle size={17} />Chọn gian hàng Shopee ở phía trên trước khi đồng bộ thủ công.</div>}
 
       <div className="som-status-card">
         <div className="som-status-top">
