@@ -20,13 +20,5 @@ module.exports = {
     'no-empty': 'off',
     'prefer-const': 'off',
     'no-constant-condition': 'off',
-    '@typescript-eslint/no-unused-vars': [
-      'error',
-      {
-        'argsIgnorePattern': '^_',
-        'varsIgnorePattern': '^_',
-        'caughtErrorsIgnorePattern': '^_'
-      }
-    ],
-  },
+},
 }
