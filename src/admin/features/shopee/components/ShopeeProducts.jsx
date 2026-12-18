@@ -166,6 +166,20 @@ export default function ShopeeProducts() {
   const [products, setProducts] = useState([]);
   const [selectedItemIds, setSelectedItemIds] = useState([]);
   const [selectedSyncRunning, setSelectedSyncRunning] = useState(false);
+  const [websiteSyncOpen, setWebsiteSyncOpen] = useState(false);
+  const [websiteSyncPreview, setWebsiteSyncPreview] = useState(null);
+  const [websiteSyncLoading, setWebsiteSyncLoading] = useState(false);
+  const [websiteSyncFields, setWebsiteSyncFields] = useState({
+    title: true,
+    description: true,
+    classifications: true,
+    stock: true,
+    images: false,
+    brand: false,
+    attributes: false,
+    weight: false,
+    dimension: false,
+  });
 
   const [pagination, setPagination] = useState({
     page: 1,
@@ -573,29 +587,66 @@ export default function ShopeeProducts() {
     });
   };
 
-  const handleSyncSelectedProducts = async () => {
+  const handleSyncSelectedProducts = () => {
     if (!shopId || selectedItemIds.length === 0 || selectedSyncRunning) return;
+    setWebsiteSyncPreview(null);
+    setWebsiteSyncOpen(true);
+  };
+
+  const selectedWebsiteSyncFields = Object.entries(websiteSyncFields)
+    .filter(([, enabled]) => enabled)
+    .map(([field]) => field);
+
+  const handlePreviewWebsiteSync = async () => {
+    if (!selectedWebsiteSyncFields.length) {
+      toast.error("Chọn ít nhất một trường cần đồng bộ.");
+      return;
+    }
+    setWebsiteSyncLoading(true);
+    try {
+      const result = await shopeeApi.previewWebsiteProductSync({
+        shopId,
+        itemIds: selectedItemIds,
+        fields: selectedWebsiteSyncFields,
+      });
+      if (!result?.success) throw new Error(result?.message || "Không thể xem trước đồng bộ.");
+      setWebsiteSyncPreview(result.data || null);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setWebsiteSyncLoading(false);
+    }
+  };
+
+  const handleApplyWebsiteSync = async () => {
+    if (!websiteSyncPreview || websiteSyncPreview.ready === 0) return;
     const confirmed = window.confirm(
-      `Bạn muốn đồng bộ tồn kho cho ${selectedItemIds.length} sản phẩm đã chọn? Chỉ SKU có ánh xạ hợp lệ và bật allowStockDeduction mới được cập nhật.`,
+      `Xác nhận đồng bộ ${websiteSyncPreview.ready} sản phẩm đủ điều kiện lên Shopee? Giá bán và dữ liệu kho website sẽ không bị thay đổi.`,
     );
     if (!confirmed) return;
-
     setSelectedSyncRunning(true);
+    setWebsiteSyncLoading(true);
     try {
-      const result = await shopeeApi.runSelectedStockSync({ shopId, itemIds: selectedItemIds });
-      if (!result?.success) throw new Error(result?.message || "Không thể đồng bộ sản phẩm đã chọn.");
-
-      const data = result.data || {};
+      const result = await shopeeApi.runWebsiteProductSync({
+        shopId,
+        itemIds: selectedItemIds,
+        fields: selectedWebsiteSyncFields,
+      });
+      const data = result?.data || {};
+      const stock = data.stock || {};
       toast.success(
-        `Đã xử lý ${data.totalCount ?? selectedItemIds.length} mapping: ${Number(data.successCount || 0)} cập nhật, ${Number(data.unchangedCount || 0)} đã khớp, ${Number(data.blockedCount || 0)} bị bỏ qua do chưa bật quyền, ${Number(data.failedCount || 0)} lỗi.`,
-        { duration: 6000 },
+        `Đã xử lý ${data.itemResults?.length || 0} sản phẩm. Đồng bộ tồn kho: ${stock.successCount || 0} thành công, ${stock.failedCount || 0} lỗi.`,
+        { duration: 8000 },
       );
+      setWebsiteSyncOpen(false);
+      setWebsiteSyncPreview(null);
       setSelectedItemIds([]);
       await Promise.all([loadProducts(pagination.page), loadStockSyncData()]);
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
       setSelectedSyncRunning(false);
+      setWebsiteSyncLoading(false);
     }
   };
 
