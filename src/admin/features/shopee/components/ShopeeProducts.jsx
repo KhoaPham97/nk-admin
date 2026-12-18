@@ -1818,9 +1818,19 @@ export default function ShopeeProducts() {
                           <TableCell>{row.websiteTitle || "—"}</TableCell>
                           <TableCell>
                             {changes.length ? changes.join(", ") : "Không có thay đổi"}
+                            {row.fields?.description?.changed && (
+                              <Typography variant="caption" display="block" color="text.secondary" sx={{ maxWidth: 360, whiteSpace: "normal" }}>
+                                Mô tả website: {String(row.fields.description.to || "").slice(0, 180)}
+                              </Typography>
+                            )}
+                            {row.fields?.classifications?.changes?.map((change, index) => (
+                              <Typography key={index} variant="caption" display="block" color="text.secondary">
+                                {change.tier}: {change.from} → {change.to}
+                              </Typography>
+                            ))}
                             {row.fields?.stock?.length > 0 && (
                               <Typography variant="caption" display="block" color="text.secondary">
-                                {row.fields.stock.map((stock) => `${stock.variantCode}: ~${stock.availableEstimate}`).join(" · ")}
+                                {row.fields.stock.map((stock) => `${stock.variantCode}: dự kiến ${stock.availableEstimate}`).join(" · ")}
                               </Typography>
                             )}
                             {row.warnings?.length > 0 && (
