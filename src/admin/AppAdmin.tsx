@@ -9,6 +9,7 @@ import AdminLogin from "./features/settings/pages/AdminLogin";
 import Dashboard from "./features/dashboard/pages/Dashboard";
 import AdminAiPage from "./features/ai/pages/AdminAiPage";
 import Products from "./features/products/pages/Products";
+import ProductsExcel from "./features/products/pages/ProductsExcel";
 import Categories from "./features/catalog/pages/Categories";
 import CreateProduct from "./features/products/pages/CreateProduct";
 
@@ -68,6 +69,7 @@ export default function BasicExample() {
               PRODUCTS
           ======================================== */}
           <Route path="products" element={<Products />} />
+          <Route path="products-excel" element={<ProductsExcel />} />
           <Route path="products/bicycle" element={<Products />} />
           <Route path="products/electric" element={<Products />} />
           <Route path="products/tricycle" element={<Products />} />

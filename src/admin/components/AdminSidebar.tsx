@@ -41,6 +41,7 @@ import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import { PackageSearch, Barcode } from "lucide-react";
 import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
 import ScheduleIcon from "@mui/icons-material/Schedule";
+import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 interface Props {
   drawerWidth: number;
   mobileOpen: boolean;
@@ -55,6 +56,7 @@ const MENU_HELP: Record<string, string> = {
   "Quản lý hình ảnh": "Tải lên, xem và quản lý hình ảnh sản phẩm đang sử dụng trong hệ thống.",
   "Đồng bộ Cloudinary": "Đưa ảnh sản phẩm lên Cloudinary và cập nhật đường dẫn ảnh trên hệ thống.",
   "Tất cả sản phẩm": "Tra cứu, lọc và quản lý toàn bộ sản phẩm cùng thông tin, giá bán và tồn kho.",
+  "Excel sản phẩm": "Xuất toàn bộ sản phẩm ra Excel, chỉnh sửa và import cập nhật hàng loạt; giữ nguyên dữ liệu tồn kho và SKU.",
   "Nhập sản phẩm": "Tạo sản phẩm mới và khai báo thông tin, phân loại, hình ảnh, giá và biến thể.",
   "Phụ tùng xe đạp": "Danh sách sản phẩm thuộc nhóm phụ tùng xe đạp.",
   "Phụ tùng xe điện": "Danh sách sản phẩm thuộc nhóm phụ tùng xe điện.",
@@ -149,6 +151,11 @@ const AdminSidebar = ({
           label: "Tất cả sản phẩm",
           icon: <Inventory2Icon />,
           path: "/admin/products",
+        },
+        {
+          label: "Excel sản phẩm",
+          icon: <FileDownloadOutlinedIcon />,
+          path: "/admin/products-excel",
         },
         {
           label: "Nhập sản phẩm",
