@@ -10,6 +10,8 @@ import apiClient from "../../../../services/apiClient.js";
 type ProductRow = Record<string, any> & { _id: string; title?: string };
 
 const SHEET_NAME = "Products";
+const VARIANTS_SHEET_NAME = "PhanLoai";
+const VARIANT_HEADERS = ["ID sản phẩm","Tên sản phẩm","ID phân loại","Mã phân loại (không sửa)","SKU (không sửa)","Tên phân loại","Giá bán","Giá vốn (CNY)","Cân nặng (g)","Số lượng/kiện","Tồn thực tế (chỉ xem)","Đang giữ (chỉ xem)"];
 const HEADERS = [
   "ID sản phẩm", "Tên sản phẩm", "Thương hiệu", "Loại (1/2/3)", "Giá bán", "Giá gốc",
   "ID danh mục", "Tên danh mục", "Chi tiết", "Mô tả", "Hiển thị (Có/Không)",
@@ -68,24 +70,40 @@ const ProductsExcel = () => {
     try {
       const products = await loadAllProducts();
       const worksheet = utils.json_to_sheet(products.map(toExcelRow), { header: HEADERS });
-      worksheet["!cols"] = [
-        { wch: 26 }, { wch: 45 }, { wch: 20 }, { wch: 14 }, { wch: 16 }, { wch: 16 },
-        { wch: 26 }, { wch: 30 }, { wch: 45 }, { wch: 45 }, { wch: 16 }, { wch: 42 },
-      ];
+      worksheet["!cols"] = [{ wch: 26 },{ wch: 45 },{ wch: 20 },{ wch: 14 },{ wch: 16 },{ wch: 16 },{ wch: 26 },{ wch: 30 },{ wch: 45 },{ wch: 45 },{ wch: 16 },{ wch: 42 }];
       worksheet["!freeze"] = { xSplit: 0, ySplit: 1 };
       worksheet["!autofilter"] = { ref: worksheet["!ref"] };
+      const variantRows = products.flatMap((product) => (Array.isArray(product.variants) ? product.variants : []).map((variant: any) => ({
+        [VARIANT_HEADERS[0]]: String(product._id ?? product.id ?? ""),
+        [VARIANT_HEADERS[1]]: product.title ?? product.name ?? "",
+        [VARIANT_HEADERS[2]]: String(variant._id ?? ""),
+        [VARIANT_HEADERS[3]]: String(variant.variantCode ?? ""),
+        [VARIANT_HEADERS[4]]: String(variant.sku ?? ""),
+        [VARIANT_HEADERS[5]]: variant.name ?? "",
+        [VARIANT_HEADERS[6]]: Number(variant.price) || 0,
+        [VARIANT_HEADERS[7]]: Number(variant.unitCost) || 0,
+        [VARIANT_HEADERS[8]]: Number(variant.weight) || 0,
+        [VARIANT_HEADERS[9]]: Number(variant.packageQuantity ?? 1) || 1,
+        [VARIANT_HEADERS[10]]: Number(variant.qty) || 0,
+        [VARIANT_HEADERS[11]]: Number(variant.reservedQty) || 0,
+      })));
+      const variantsWorksheet = utils.json_to_sheet(variantRows, { header: VARIANT_HEADERS });
+      variantsWorksheet["!cols"] = [{ wch: 26 },{ wch: 42 },{ wch: 26 },{ wch: 22 },{ wch: 22 },{ wch: 32 },{ wch: 16 },{ wch: 18 },{ wch: 16 },{ wch: 18 },{ wch: 20 },{ wch: 18 }];
+      variantsWorksheet["!freeze"] = { xSplit: 0, ySplit: 1 };
+      if (variantsWorksheet["!ref"]) variantsWorksheet["!autofilter"] = { ref: variantsWorksheet["!ref"] };
       const guide = utils.aoa_to_sheet([
         ["HƯỚNG DẪN CHỈNH SỬA VÀ IMPORT SẢN PHẨM"],
-        ["Chỉnh dữ liệu ở sheet Products, giữ nguyên cột ID sản phẩm để hệ thống tìm đúng mặt hàng."],
-        ["Có thể chỉnh tên, thương hiệu, loại, giá bán/giá gốc, danh mục, chi tiết, mô tả, hiển thị và xe tương thích."],
-        ["Không sửa/xóa ID, không tạo dòng trùng ID. Loại sản phẩm chỉ nhận 1, 2 hoặc 3."],
-        ["Import không thay đổi tồn kho, biến thể/SKU, hàng đang giữ, lô nhập hoặc đơn hàng."],
-        ["Hiển thị nhận Có/Không, TRUE/FALSE hoặc 1/0. Xe tương thích phân tách bằng dấu phẩy."],
-        ["Nên giữ bản Excel gốc trước khi chỉnh sửa để đối chiếu."],
+        ["Sheet Products: chỉnh thông tin chung của sản phẩm; giữ nguyên ID sản phẩm."],
+        ["Sheet PhanLoai: mỗi dòng là một phân loại. Được chỉnh Tên phân loại, Giá bán, Giá vốn (CNY), Cân nặng và Số lượng/kiện."],
+        ["Không sửa/xóa ID sản phẩm, ID phân loại, Mã phân loại hoặc SKU. Không thêm/xóa dòng phân loại."],
+        ["Tồn thực tế và Đang giữ chỉ để xem. Import giữ nguyên tồn, hàng đang giữ, SKU, mã phân loại, lô nhập và đơn hàng."],
+        ["Phải giữ đủ tất cả dòng phân loại có trong file xuất. Không xóa dòng hoặc tạo dòng trùng."],
+        ["Có thể import đồng thời sheet Products và PhanLoai. Nên giữ bản Excel gốc trước khi chỉnh sửa."],
       ]);
-      guide["!cols"] = [{ wch: 115 }];
+      guide["!cols"] = [{ wch: 125 }];
       const workbook = utils.book_new();
       utils.book_append_sheet(workbook, worksheet, SHEET_NAME);
+      utils.book_append_sheet(workbook, variantsWorksheet, VARIANTS_SHEET_NAME);
       utils.book_append_sheet(workbook, guide, "HuongDan");
       writeFile(workbook, `Nhat-Khang-Bike-Tat-Ca-San-Pham-${new Date().toLocaleDateString("sv-SE")}.xlsx`);
       setMessage(`Đã xuất ${products.length.toLocaleString("vi-VN")} sản phẩm ra Excel.`);
@@ -108,6 +126,8 @@ const ProductsExcel = () => {
       const sheet = workbook.Sheets[SHEET_NAME] ?? workbook.Sheets[workbook.SheetNames[0]];
       if (!sheet) throw new Error("File Excel không có sheet dữ liệu sản phẩm.");
       const rows = utils.sheet_to_json<Record<string, any>>(sheet, { defval: "" });
+      const variantsSheet = workbook.Sheets[VARIANTS_SHEET_NAME];
+      const variantRows = variantsSheet ? utils.sheet_to_json<Record<string, any>>(variantsSheet, { defval: "" }) : [];
       if (!rows.length) throw new Error("Sheet Excel không có dòng sản phẩm.");
       const updates: ProductRow[] = [];
       const seen = new Set<string>();
@@ -155,15 +175,78 @@ const ProductsExcel = () => {
         setError(missingIds.slice(0, 20).join("\n") + (missingIds.length > 20 ? `\n… và ${missingIds.length - 20} ID khác.` : ""));
         return;
       }
-      if (!window.confirm(`Bạn sắp cập nhật ${updates.length} sản phẩm từ Excel.\n\nChỉ cập nhật thông tin và giá; không thay đổi tồn kho, SKU/biến thể, đơn hàng hay hàng giữ. Tiếp tục?`)) return;
-      let success = 0;
-      for (let start = 0; start < updates.length; start += 50) {
-        const chunk = updates.slice(start, start + 50);
-        await apiClient.patch("/products", chunk);
-        success += chunk.length;
-        setSummary(`Đã cập nhật ${success}/${updates.length} sản phẩm…`);
+      const currentById = new Map(currentProducts.map((product) => [String(product._id ?? product.id ?? ""), product]));
+      const variantUpdates = new Map<string, Map<string, Record<string, any>>>();
+      const variantErrors: string[] = [];
+      const seenVariantKeys = new Set<string>();
+      variantRows.forEach((row, index) => {
+        const line = index + 2;
+        const productId = String(row[VARIANT_HEADERS[0]] ?? "").trim();
+        const variantId = String(row[VARIANT_HEADERS[2]] ?? "").trim();
+        const variantCode = String(row[VARIANT_HEADERS[3]] ?? "").trim();
+        const sku = String(row[VARIANT_HEADERS[4]] ?? "").trim();
+        const product = currentById.get(productId);
+        if (!product) { variantErrors.push(`PhanLoai dòng ${line}: ID sản phẩm không tồn tại.`); return; }
+        const variants = Array.isArray(product.variants) ? product.variants : [];
+        const variant = variants.find((item: any) =>
+          (variantId && String(item._id ?? "") === variantId) ||
+          (!variantId && variantCode && String(item.variantCode ?? "") === variantCode) ||
+          (!variantId && !variantCode && sku && String(item.sku ?? "") === sku)
+        );
+        if (!variant) { variantErrors.push(`PhanLoai dòng ${line}: không tìm thấy phân loại.`); return; }
+        const key = `${productId}::${String(variant._id ?? variant.variantCode ?? variant.sku ?? "")}`;
+        if (seenVariantKeys.has(key)) { variantErrors.push(`PhanLoai dòng ${line}: phân loại bị trùng.`); return; }
+        seenVariantKeys.add(key);
+        if (variantCode !== String(variant.variantCode ?? "") || sku !== String(variant.sku ?? "")) {
+          variantErrors.push(`PhanLoai dòng ${line}: không được sửa Mã phân loại hoặc SKU.`); return;
+        }
+        const price = Number(row[VARIANT_HEADERS[6]]);
+        const unitCost = Number(row[VARIANT_HEADERS[7]]);
+        const weight = Number(row[VARIANT_HEADERS[8]]);
+        const packageQuantity = Number(row[VARIANT_HEADERS[9]]);
+        if (!String(row[VARIANT_HEADERS[5]] ?? "").trim()) { variantErrors.push(`PhanLoai dòng ${line}: tên phân loại không được để trống.`); return; }
+        if (![price, unitCost, weight].every((v) => Number.isFinite(v) && v >= 0)) { variantErrors.push(`PhanLoai dòng ${line}: giá/cân nặng phải là số không âm.`); return; }
+        if (!Number.isSafeInteger(packageQuantity) || packageQuantity < 1) { variantErrors.push(`PhanLoai dòng ${line}: số lượng/kiện phải là số nguyên từ 1 trở lên.`); return; }
+        if (!variantUpdates.has(productId)) variantUpdates.set(productId, new Map());
+        variantUpdates.get(productId)!.set(key, {
+          name: String(row[VARIANT_HEADERS[5]]).trim(),
+          price: String(Math.round(price)),
+          unitCost,
+          weight,
+          packageQuantity,
+        });
+      });
+      for (const productUpdate of updates) {
+        const product = currentById.get(String(productUpdate._id));
+        const variants = Array.isArray(product?.variants) ? product!.variants : [];
+        for (const variant of variants) {
+          const key = `${productUpdate._id}::${String(variant._id ?? variant.variantCode ?? variant.sku ?? "")}`;
+          if (!seenVariantKeys.has(key)) variantErrors.push(`Thiếu phân loại "${variant.name || key}" của sản phẩm ${productUpdate._id} trong sheet PhanLoai.`);
+        }
       }
-      setMessage(`Import thành công ${success.toLocaleString("vi-VN")} sản phẩm.`);
+      if (variantErrors.length) {
+        setSummary(`Có ${variantErrors.length} lỗi phân loại. Chưa cập nhật dữ liệu.`);
+        setError(variantErrors.slice(0, 20).join("\\n") + (variantErrors.length > 20 ? `\\n… và ${variantErrors.length - 20} lỗi khác.` : ""));
+        return;
+      }
+      const payloads = updates.map((update) => {
+        const current = currentById.get(String(update._id))!;
+        const originalVariants = Array.isArray(current.variants) ? current.variants : [];
+        const changes = variantUpdates.get(String(update._id)) ?? new Map();
+        const mergedVariants = originalVariants.map((variant: any) => {
+          const key = `${update._id}::${String(variant._id ?? variant.variantCode ?? variant.sku ?? "")}`;
+          return changes.has(key) ? { ...variant, ...changes.get(key) } : variant;
+        });
+        return { ...current, ...update, variants: mergedVariants, qty: current.qty, stock: current.stock };
+      });
+      if (!window.confirm(`Bạn sắp cập nhật ${updates.length} sản phẩm và ${variantRows.length} phân loại.\\n\\nKhông thay đổi tồn thực tế, hàng đang giữ, mã/SKU, lô nhập và đơn hàng. Tiếp tục?`)) return;
+      let success = 0;
+      for (const product of payloads) {
+        await apiClient.patch("/products", [product]);
+        success += 1;
+        setSummary(`Đã cập nhật ${success}/${payloads.length} sản phẩm…`);
+      }
+      setMessage(`Import thành công ${success.toLocaleString("vi-VN")} sản phẩm và ${variantRows.length.toLocaleString("vi-VN")} phân loại.`);
       setSummary("");
     } catch (err: any) {
       setError(err?.response?.data?.message || err?.message || "Import Excel thất bại. Nếu lỗi giữa các lô, một phần sản phẩm có thể đã được cập nhật.");
@@ -180,18 +263,18 @@ const ProductsExcel = () => {
           <Typography variant="h5" fontWeight={800}>Xuất / Import Excel sản phẩm</Typography>
           <Typography color="text.secondary" sx={{ mt: 0.5 }}>Xuất danh sách tất cả sản phẩm, chỉnh sửa trên Excel rồi nhập lại để cập nhật hàng loạt.</Typography>
         </Box>
-        <Alert severity="info">Import chỉ cập nhật tên, thương hiệu, nhóm, giá, danh mục, mô tả, trạng thái hiển thị và xe tương thích. Tồn kho, SKU/biến thể, lô hàng, đơn hàng và hàng đang giữ được bảo toàn.</Alert>
+        <Alert severity="info">Import cập nhật thông tin sản phẩm và các trường được phép sửa của phân loại; tồn kho, hàng đang giữ, mã/SKU, lô hàng và đơn hàng được bảo toàn.</Alert>
         <Card variant="outlined"><CardContent><Stack spacing={2}>
           <Stack direction="row" spacing={1.5} alignItems="center"><FileDownloadOutlinedIcon color="success" /><Box>
             <Typography fontWeight={700}>1. Xuất Excel toàn bộ sản phẩm</Typography>
-            <Typography variant="body2" color="text.secondary">Tải tất cả trang dữ liệu từ API, không chỉ sản phẩm đang hiện trên màn hình.</Typography>
+            <Typography variant="body2" color="text.secondary">Tải toàn bộ sản phẩm và tạo sheet PhanLoai riêng để chỉnh sửa từng biến thể.</Typography>
           </Box></Stack>
           <Button variant="contained" color="success" startIcon={exporting ? <CircularProgress size={18} color="inherit" /> : <FileDownloadOutlinedIcon />} onClick={exportExcel} disabled={exporting || importing}>{exporting ? "Đang tải và tạo file…" : "Xuất tất cả sản phẩm"}</Button>
         </Stack></CardContent></Card>
         <Card variant="outlined"><CardContent><Stack spacing={2}>
           <Stack direction="row" spacing={1.5} alignItems="center"><UploadFileOutlinedIcon color="primary" /><Box>
             <Typography fontWeight={700}>2. Import Excel đã chỉnh sửa</Typography>
-            <Typography variant="body2" color="text.secondary">Chọn file Excel đã xuất, kiểm tra lỗi và xác nhận cập nhật.</Typography>
+            <Typography variant="body2" color="text.secondary">Chọn file có đủ sheet Products và PhanLoai; hệ thống kiểm tra ID và toàn bộ phân loại trước khi cập nhật.</Typography>
           </Box></Stack>
           <input ref={fileInput} type="file" accept=".xlsx,.xls" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) void importExcel(file); }} />
           <Button variant="outlined" startIcon={importing ? <CircularProgress size={18} /> : <UploadFileOutlinedIcon />} onClick={() => fileInput.current?.click()} disabled={importing || exporting}>{importing ? "Đang import…" : "Chọn file Excel để import"}</Button>
