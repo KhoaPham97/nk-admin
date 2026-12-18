@@ -166,6 +166,20 @@ export default function ShopeeProducts() {
   const [products, setProducts] = useState([]);
   const [selectedItemIds, setSelectedItemIds] = useState([]);
   const [selectedSyncRunning, setSelectedSyncRunning] = useState(false);
+  const [websiteSyncOpen, setWebsiteSyncOpen] = useState(false);
+  const [websiteSyncPreview, setWebsiteSyncPreview] = useState(null);
+  const [websiteSyncLoading, setWebsiteSyncLoading] = useState(false);
+  const [websiteSyncFields, setWebsiteSyncFields] = useState({
+    title: true,
+    description: true,
+    classifications: true,
+    stock: true,
+    images: false,
+    brand: false,
+    attributes: false,
+    weight: false,
+    dimension: false,
+  });
 
   const [pagination, setPagination] = useState({
     page: 1,
@@ -573,29 +587,70 @@ export default function ShopeeProducts() {
     });
   };
 
-  const handleSyncSelectedProducts = async () => {
+  const handleSyncSelectedProducts = () => {
     if (!shopId || selectedItemIds.length === 0 || selectedSyncRunning) return;
+    setWebsiteSyncPreview(null);
+    setWebsiteSyncOpen(true);
+  };
+
+  const selectedWebsiteSyncFields = Object.entries(websiteSyncFields)
+    .filter(([, enabled]) => enabled)
+    .map(([field]) => field);
+
+  const handlePreviewWebsiteSync = async () => {
+    if (!selectedWebsiteSyncFields.length) {
+      toast.error("Chọn ít nhất một trường cần đồng bộ.");
+      return;
+    }
+    setWebsiteSyncLoading(true);
+    try {
+      const result = await shopeeApi.previewWebsiteProductSync({
+        shopId,
+        itemIds: selectedItemIds,
+        fields: selectedWebsiteSyncFields,
+      });
+      if (!result?.success) throw new Error(result?.message || "Không thể xem trước đồng bộ.");
+      setWebsiteSyncPreview(result.data || null);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setWebsiteSyncLoading(false);
+    }
+  };
+
+  const handleApplyWebsiteSync = async () => {
+    if (!websiteSyncPreview || websiteSyncPreview.ready === 0) return;
     const confirmed = window.confirm(
-      `Bạn muốn đồng bộ tồn kho cho ${selectedItemIds.length} sản phẩm đã chọn? Chỉ SKU có ánh xạ hợp lệ và bật allowStockDeduction mới được cập nhật.`,
+      `Xác nhận đồng bộ ${websiteSyncPreview.ready} sản phẩm đủ điều kiện lên Shopee? Giá bán và dữ liệu kho website sẽ không bị thay đổi.`,
     );
     if (!confirmed) return;
-
     setSelectedSyncRunning(true);
+    setWebsiteSyncLoading(true);
     try {
-      const result = await shopeeApi.runSelectedStockSync({ shopId, itemIds: selectedItemIds });
-      if (!result?.success) throw new Error(result?.message || "Không thể đồng bộ sản phẩm đã chọn.");
-
-      const data = result.data || {};
-      toast.success(
-        `Đã xử lý ${data.totalCount ?? selectedItemIds.length} mapping: ${Number(data.successCount || 0)} cập nhật, ${Number(data.unchangedCount || 0)} đã khớp, ${Number(data.blockedCount || 0)} bị bỏ qua do chưa bật quyền, ${Number(data.failedCount || 0)} lỗi.`,
-        { duration: 6000 },
-      );
+      const result = await shopeeApi.runWebsiteProductSync({
+        shopId,
+        itemIds: selectedItemIds,
+        fields: selectedWebsiteSyncFields,
+      });
+      const data = result?.data || {};
+      const stock = data.stock || {};
+      const failedItems = (data.itemResults || []).filter((item) => item.status !== "success");
+      const summary = `Đã xử lý ${data.itemResults?.length || 0} sản phẩm. Đồng bộ tồn kho: ${stock.successCount || 0} thành công, ${stock.failedCount || 0} lỗi.`;
+      if (failedItems.length || stock.failedCount || stock.skipped || result?.success === false) {
+        const stockNotice = stock.skipped ? " Tồn kho chưa chạy vì đang có phiên đồng bộ khác." : "";
+        toast.error(summary + ` Có ${failedItems.length} sản phẩm cần kiểm tra.` + stockNotice, { duration: 9000 });
+      } else {
+        toast.success(summary, { duration: 8000 });
+      }
+      setWebsiteSyncOpen(false);
+      setWebsiteSyncPreview(null);
       setSelectedItemIds([]);
       await Promise.all([loadProducts(pagination.page), loadStockSyncData()]);
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
       setSelectedSyncRunning(false);
+      setWebsiteSyncLoading(false);
     }
   };
 
@@ -1670,6 +1725,159 @@ export default function ShopeeProducts() {
       </Card>
 
       {/* DETAIL DIALOG */}
+
+      <Dialog
+        open={websiteSyncOpen}
+        onClose={() => !websiteSyncLoading && setWebsiteSyncOpen(false)}
+        fullWidth
+        maxWidth="lg"
+      >
+        <DialogTitle>Đồng bộ dữ liệu website Nhật Khang Bike → Shopee</DialogTitle>
+        <DialogContent dividers>
+          <Alert severity="info" sx={{ mb: 2 }}>
+            Chỉ đọc dữ liệu website để cập nhật Shopee. Không thay đổi giá bán, đơn hàng, số tồn hoặc dữ liệu kho trên website.
+            Tồn kho Shopee được tính lại bằng quy trình đối soát lô hiện có và trừ số lượng đang giữ.
+          </Alert>
+          <Typography fontWeight={700} mb={1}>Trường đồng bộ</Typography>
+          <Grid container spacing={1}>
+            {[
+              ["title", "Tên sản phẩm", true],
+              ["description", "Mô tả", true],
+              ["classifications", "Phân loại / biến thể", true],
+              ["stock", "Tồn kho khả dụng", true],
+              ["images", "Hình ảnh (chưa hỗ trợ)", false],
+              ["brand", "Thương hiệu (chưa hỗ trợ)", false],
+              ["attributes", "Thuộc tính (chưa hỗ trợ)", false],
+              ["weight", "Cân nặng (chưa hỗ trợ)", false],
+              ["dimension", "Kích thước (chưa hỗ trợ)", false],
+            ].map(([key, label, supported]) => (
+              <Grid item xs={12} sm={6} md={4} key={key}>
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      size="small"
+                      checked={Boolean(websiteSyncFields[key])}
+                      disabled={!supported || websiteSyncLoading}
+                      onChange={(event) => {
+                        setWebsiteSyncFields((current) => ({
+                          ...current,
+                          [key]: event.target.checked,
+                        }));
+                        setWebsiteSyncPreview(null);
+                      }}
+                    />
+                  }
+                  label={label}
+                />
+              </Grid>
+            ))}
+          </Grid>
+          <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1, mb: 2 }}>
+            <Button
+              variant="outlined"
+              onClick={handlePreviewWebsiteSync}
+              disabled={websiteSyncLoading || !selectedWebsiteSyncFields.length}
+              startIcon={websiteSyncLoading ? <CircularProgress size={16} /> : <Search />}
+            >
+              {websiteSyncLoading ? "Đang kiểm tra..." : "Kiểm tra khác biệt"}
+            </Button>
+            <Typography variant="body2" color="text.secondary">
+              Đã chọn {selectedItemIds.length} sản phẩm · Shop {shopId}
+            </Typography>
+          </Stack>
+          {websiteSyncPreview && (
+            <>
+              <Alert severity={websiteSyncPreview.blocked ? "warning" : "success"} sx={{ mb: 2 }}>
+                Có {websiteSyncPreview.ready} sản phẩm đủ điều kiện, {websiteSyncPreview.blocked} sản phẩm bị chặn do mapping/SKU không hợp lệ.
+                Giá bán không nằm trong danh sách đồng bộ.
+              </Alert>
+              <TableContainer component={Paper} variant="outlined">
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Sản phẩm Shopee</TableCell>
+                      <TableCell>Website</TableCell>
+                      <TableCell>Khác biệt</TableCell>
+                      <TableCell>Trạng thái</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {(websiteSyncPreview.results || []).map((row) => {
+                      const changes = [];
+                      if (row.fields?.title?.changed) changes.push("Tên");
+                      if (row.fields?.description?.changed) changes.push("Mô tả");
+                      if (row.fields?.classifications?.changes?.length) changes.push("Phân loại");
+                      if (row.fields?.stock) changes.push("Tồn kho");
+                      if (row.fields?.classifications?.status === "manual_review") changes.push("Phân loại cần kiểm tra");
+                      return (
+                        <TableRow key={row.itemId}>
+                          <TableCell>
+                            <Typography fontWeight={700}>{row.shopeeTitle || row.itemId}</Typography>
+                            <Typography variant="caption" color="text.secondary">Item ID: {row.itemId}</Typography>
+                          </TableCell>
+                          <TableCell>{row.websiteTitle || "—"}</TableCell>
+                          <TableCell>
+                            {changes.length ? changes.join(", ") : "Không có thay đổi"}
+                            {row.fields?.description?.changed && (
+                              <Typography variant="caption" display="block" color="text.secondary" sx={{ maxWidth: 360, whiteSpace: "normal" }}>
+                                Mô tả website: {String(row.fields.description.to || "").slice(0, 180)}
+                              </Typography>
+                            )}
+                            {row.fields?.classifications?.changes?.map((change, index) => (
+                              <Typography key={index} variant="caption" display="block" color="text.secondary">
+                                {change.tier}: {change.from} → {change.to}
+                              </Typography>
+                            ))}
+                            {row.fields?.stock?.length > 0 && (
+                              <Typography variant="caption" display="block" color="text.secondary">
+                                {row.fields.stock.map((stock) => `${stock.variantCode}: dự kiến ${stock.availableEstimate}`).join(" · ")}
+                              </Typography>
+                            )}
+                            {row.warnings?.length > 0 && (
+                              <Typography variant="caption" color="warning.main" display="block">
+                                {row.warnings.join(" ")}
+                              </Typography>
+                            )}
+                            {row.fields?.classifications?.message && (
+                              <Typography variant="caption" color="warning.main" display="block">
+                                {row.fields.classifications.message}
+                              </Typography>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              size="small"
+                              color={row.status === "ready" ? "success" : "error"}
+                              label={row.status === "ready" ? "Đủ điều kiện" : "Đã chặn"}
+                            />
+                            {row.error && (
+                              <Typography variant="caption" color="error" display="block">{row.error}</Typography>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              <Alert severity="warning" sx={{ mt: 2 }}>
+                Phân loại chỉ được đổi khi ánh xạ model và từng tầng phân loại khớp duy nhất. Trường hợp không thể xác định an toàn sẽ được bỏ qua, không tự tạo/xóa model.
+              </Alert>
+            </>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setWebsiteSyncOpen(false)} disabled={websiteSyncLoading}>Đóng</Button>
+          <Button
+            variant="contained"
+            onClick={handleApplyWebsiteSync}
+            disabled={!websiteSyncPreview || websiteSyncPreview.ready === 0 || websiteSyncLoading || selectedSyncRunning}
+            startIcon={selectedSyncRunning ? <CircularProgress size={16} color="inherit" /> : <CloudUpload />}
+          >
+            {selectedSyncRunning ? "Đang đồng bộ..." : "Đồng bộ lên Shopee"}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog
         open={openDetail}

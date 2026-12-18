@@ -492,6 +492,10 @@ export const shopeeApi = {
 
   // Đồng bộ tồn kho các sản phẩm được chọn, chỉ xử lý mapping có allowStockDeduction.
   runSelectedStockSync: (data = {}) => post("/stock-sync/run-selected", data),
+
+  // Đồng bộ thông tin website -> Shopee: xem trước và thực thi.
+  previewWebsiteProductSync: (data = {}) => post("/management/products/sync-preview", data),
+  runWebsiteProductSync: (data = {}) => post("/management/products/sync", data),
 };
 
 export default shopeeApi;
