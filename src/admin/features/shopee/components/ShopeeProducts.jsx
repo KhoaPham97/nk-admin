@@ -636,8 +636,9 @@ export default function ShopeeProducts() {
       const stock = data.stock || {};
       const failedItems = (data.itemResults || []).filter((item) => item.status !== "success");
       const summary = `Đã xử lý ${data.itemResults?.length || 0} sản phẩm. Đồng bộ tồn kho: ${stock.successCount || 0} thành công, ${stock.failedCount || 0} lỗi.`;
-      if (failedItems.length || stock.failedCount) {
-        toast.error(summary + ` Có ${failedItems.length} sản phẩm cần kiểm tra.`, { duration: 9000 });
+      if (failedItems.length || stock.failedCount || stock.skipped || result?.success === false) {
+        const stockNotice = stock.skipped ? " Tồn kho chưa chạy vì đang có phiên đồng bộ khác." : "";
+        toast.error(summary + ` Có ${failedItems.length} sản phẩm cần kiểm tra.` + stockNotice, { duration: 9000 });
       } else {
         toast.success(summary, { duration: 8000 });
       }
