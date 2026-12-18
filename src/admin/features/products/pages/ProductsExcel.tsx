@@ -5,7 +5,7 @@ import {
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
 import { read, utils, writeFile } from "xlsx";
-import apiClient from "../../../services/apiClient.js";
+import apiClient from "../../../../services/apiClient.js";
 
 type ProductRow = Record<string, any> & { _id: string; title?: string };
 
