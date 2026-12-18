@@ -147,6 +147,14 @@ const ProductsExcel = () => {
         setError(errors.slice(0, 20).join("\n") + (errors.length > 20 ? `\n… và ${errors.length - 20} lỗi khác.` : ""));
         return;
       }
+      const currentProducts = await loadAllProducts();
+      const knownIds = new Set(currentProducts.map((product) => String(product._id ?? product.id ?? "")));
+      const missingIds = updates.filter((product) => !knownIds.has(String(product._id))).map((product) => String(product._id));
+      if (missingIds.length) {
+        setSummary(`Có ${missingIds.length} ID không tồn tại trong hệ thống. Chưa cập nhật dữ liệu.`);
+        setError(missingIds.slice(0, 20).join("\\n") + (missingIds.length > 20 ? `\\n… và ${missingIds.length - 20} ID khác.` : ""));
+        return;
+      }
       if (!window.confirm(`Bạn sắp cập nhật ${updates.length} sản phẩm từ Excel.\n\nChỉ cập nhật thông tin và giá; không thay đổi tồn kho, SKU/biến thể, đơn hàng hay hàng giữ. Tiếp tục?`)) return;
       let success = 0;
       for (let start = 0; start < updates.length; start += 50) {
