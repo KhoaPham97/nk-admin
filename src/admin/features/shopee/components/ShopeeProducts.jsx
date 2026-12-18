@@ -1814,6 +1814,11 @@ export default function ShopeeProducts() {
                           <TableCell>{row.websiteTitle || "—"}</TableCell>
                           <TableCell>
                             {changes.length ? changes.join(", ") : "Không có thay đổi"}
+                            {row.fields?.stock?.length > 0 && (
+                              <Typography variant="caption" display="block" color="text.secondary">
+                                {row.fields.stock.map((stock) => `${stock.variantCode}: ~${stock.availableEstimate}`).join(" · ")}
+                              </Typography>
+                            )}
                             {row.warnings?.length > 0 && (
                               <Typography variant="caption" color="warning.main" display="block">
                                 {row.warnings.join(" ")}
