@@ -138,29 +138,40 @@ const ProductsExcel = () => {
         if (!id) { errors.push(`Dòng ${line}: thiếu ID sản phẩm.`); return; }
         if (seen.has(id)) { errors.push(`Dòng ${line}: ID ${id} bị trùng.`); return; }
         seen.add(id);
-        const type = String(row[HEADERS[3]] ?? "").trim();
-        if (!["1", "2", "3"].includes(type)) { errors.push(`Dòng ${line}: loại sản phẩm phải là 1, 2 hoặc 3.`); return; }
-        const price = Number(row[HEADERS[4]]);
-        const originalPrice = Number(row[HEADERS[5]]);
-        if (!Number.isFinite(price) || price < 0 || !Number.isFinite(originalPrice) || originalPrice < 0) {
-          errors.push(`Dòng ${line}: giá bán/giá gốc phải là số không âm.`); return;
+        const update: ProductRow = { _id: id };
+        const putText = (header: string, field: string, trim = true) => {
+          const raw = row[header];
+          if (raw === undefined || raw === null || String(raw) === "") return;
+          update[field] = trim ? String(raw).trim() : String(raw);
+        };
+        putText(HEADERS[1], "title");
+        putText(HEADERS[2], "brand");
+        putText(HEADERS[6], "categoryId");
+        putText(HEADERS[7], "category");
+        putText(HEADERS[8], "detail", false);
+        putText(HEADERS[9], "description", false);
+        const typeRaw = String(row[HEADERS[3]] ?? "").trim();
+        if (typeRaw) {
+          if (!["1", "2", "3"].includes(typeRaw)) { errors.push(`Dòng ${line}: loại sản phẩm phải là 1, 2 hoặc 3.`); return; }
+          update.type = typeRaw;
         }
-        try {
-          updates.push({
-            _id: id,
-            title: String(row[HEADERS[1]] ?? "").trim(),
-            brand: String(row[HEADERS[2]] ?? "").trim(),
-            type,
-            price: String(Math.round(price)),
-            originalPrice: String(Math.round(originalPrice)),
-            categoryId: String(row[HEADERS[6]] ?? "").trim() || null,
-            category: String(row[HEADERS[7]] ?? "").trim(),
-            detail: String(row[HEADERS[8]] ?? ""),
-            description: String(row[HEADERS[9]] ?? ""),
-            isVisible: parseVisibility(row[HEADERS[10]]),
-            compatibleVehicles: String(row[HEADERS[11]] ?? "").split(",").map((v) => v.trim()).filter(Boolean),
-          });
-        } catch (e: any) { errors.push(`Dòng ${line}: ${e.message}`); }
+        for (const [header, field] of [[HEADERS[4], "price"], [HEADERS[5], "originalPrice"]] as const) {
+          const raw = row[header];
+          if (raw === undefined || raw === null || String(raw).trim() === "") continue;
+          const value = Number(raw);
+          if (!Number.isFinite(value) || value < 0) { errors.push(`Dòng ${line}: ${header} phải là số không âm.`); return; }
+          update[field] = String(Math.round(value));
+        }
+        const visibility = row[HEADERS[10]];
+        if (visibility !== undefined && String(visibility).trim() !== "") {
+          try { update.isVisible = parseVisibility(visibility); }
+          catch (e: any) { errors.push(`Dòng ${line}: ${e.message}`); return; }
+        }
+        const vehicles = row[HEADERS[11]];
+        if (vehicles !== undefined && String(vehicles).trim() !== "") {
+          update.compatibleVehicles = String(vehicles).split(",").map((v) => v.trim()).filter(Boolean);
+        }
+        updates.push(update);
       });
       if (errors.length) {
         setSummary(`Đã kiểm tra ${rows.length} dòng; có ${errors.length} lỗi. Chưa cập nhật dữ liệu.`);
@@ -283,7 +294,7 @@ const ProductsExcel = () => {
         {message && <Alert severity="success">{message}</Alert>}
         {error && <Alert severity="error" sx={{ whiteSpace: "pre-line" }}>{error}</Alert>}
         <Divider />
-        <Typography variant="body2" color="text.secondary">Hệ thống đối chiếu theo ID sản phẩm, từ chối dòng thiếu ID, ID trùng hoặc dữ liệu không hợp lệ. Giữ nguyên tiêu đề cột và ID khi chỉnh Excel.</Typography>
+        <Typography variant="body2" color="text.secondary">Hệ thống đối chiếu theo ID sản phẩm, từ chối dòng thiếu ID, ID trùng hoặc dữ liệu không hợp lệ. Giữ nguyên tiêu đề cột và ID khi chỉnh Excel. Ô trống được xem là không cập nhật; muốn xóa nội dung phải dùng chức năng sửa trực tiếp.</Typography>
       </Stack>
     </Box>
   );
