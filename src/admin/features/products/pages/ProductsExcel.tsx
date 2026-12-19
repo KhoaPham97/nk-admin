@@ -91,6 +91,35 @@ const ProductsExcel = () => {
       variantsWorksheet["!cols"] = [{ wch: 26 },{ wch: 42 },{ wch: 26 },{ wch: 22 },{ wch: 22 },{ wch: 32 },{ wch: 16 },{ wch: 18 },{ wch: 16 },{ wch: 18 },{ wch: 20 },{ wch: 18 }];
       variantsWorksheet["!freeze"] = { xSplit: 0, ySplit: 1 };
       if (variantsWorksheet["!ref"]) variantsWorksheet["!autofilter"] = { ref: variantsWorksheet["!ref"] };
+      const mapping = utils.aoa_to_sheet([
+        ["MAPPING - ÁNH XẠ CỘT EXCEL VỚI FIELD DATABASE"],
+        ["Sheet", "Tên cột Excel", "Field database", "Quyền import", "Ghi chú"],
+        ["Products", HEADERS[0], "_id", "Khóa đối chiếu", "Không sửa; dùng xác định sản phẩm"],
+        ["Products", HEADERS[1], "title", "Cập nhật", "Ô trống bỏ qua"],
+        ["Products", HEADERS[2], "brand", "Cập nhật", "Ô trống bỏ qua"],
+        ["Products", HEADERS[3], "type", "Cập nhật", "Chỉ nhận 1, 2 hoặc 3"],
+        ["Products", HEADERS[4], "price", "Cập nhật", "Số không âm; ô trống bỏ qua"],
+        ["Products", HEADERS[5], "originalPrice", "Cập nhật", "Số không âm; ô trống bỏ qua"],
+        ["Products", HEADERS[6], "categoryId", "Cập nhật", "Ô trống bỏ qua"],
+        ["Products", HEADERS[7], "category", "Cập nhật", "Ô trống bỏ qua"],
+        ["Products", HEADERS[8], "detail", "Cập nhật", "Ô trống bỏ qua"],
+        ["Products", HEADERS[9], "description", "Cập nhật", "Ô trống bỏ qua"],
+        ["Products", HEADERS[10], "isVisible", "Cập nhật", "Có/Không; ô trống bỏ qua"],
+        ["Products", HEADERS[11], "compatibleVehicles", "Cập nhật", "Danh sách cách nhau dấu phẩy"],
+        ["PhanLoai", VARIANT_HEADERS[0], "productId", "Khóa đối chiếu", "Không sửa"],
+        ["PhanLoai", VARIANT_HEADERS[2], "variantId", "Khóa đối chiếu", "Không sửa"],
+        ["PhanLoai", VARIANT_HEADERS[3], "variantCode", "Khóa bảo vệ", "Không sửa"],
+        ["PhanLoai", VARIANT_HEADERS[4], "sku", "Khóa bảo vệ", "Không sửa"],
+        ["PhanLoai", VARIANT_HEADERS[5], "variants.name", "Cập nhật", "Không để trống"],
+        ["PhanLoai", VARIANT_HEADERS[6], "variants.price", "Cập nhật", "Số không âm"],
+        ["PhanLoai", VARIANT_HEADERS[7], "variants.unitCost", "Cập nhật", "Giá vốn CNY; số không âm"],
+        ["PhanLoai", VARIANT_HEADERS[8], "variants.weight", "Cập nhật", "Gram; số không âm"],
+        ["PhanLoai", VARIANT_HEADERS[9], "variants.packageQuantity", "Cập nhật", "Số nguyên >= 1"],
+        ["PhanLoai", VARIANT_HEADERS[10], "variants.qty", "Chỉ xem", "Tồn thực tế được bảo toàn"],
+        ["PhanLoai", VARIANT_HEADERS[11], "variants.reservedQty", "Chỉ xem", "Hàng giữ được bảo toàn"],
+      ]);
+      mapping["!cols"] = [{ wch: 18 }, { wch: 48 }, { wch: 30 }, { wch: 20 }, { wch: 42 }];
+      mapping["!freeze"] = { xSplit: 0, ySplit: 2 };
       const guide = utils.aoa_to_sheet([
         ["HƯỚNG DẪN CHỈNH SỬA VÀ IMPORT SẢN PHẨM"],
         ["Sheet Products: chỉnh thông tin chung của sản phẩm; giữ nguyên ID sản phẩm."],
@@ -104,6 +133,7 @@ const ProductsExcel = () => {
       const workbook = utils.book_new();
       utils.book_append_sheet(workbook, worksheet, SHEET_NAME);
       utils.book_append_sheet(workbook, variantsWorksheet, VARIANTS_SHEET_NAME);
+      utils.book_append_sheet(workbook, mapping, "Mapping");
       utils.book_append_sheet(workbook, guide, "HuongDan");
       writeFile(workbook, `Nhat-Khang-Bike-Tat-Ca-San-Pham-${new Date().toLocaleDateString("sv-SE")}.xlsx`);
       setMessage(`Đã xuất ${products.length.toLocaleString("vi-VN")} sản phẩm ra Excel.`);
@@ -138,29 +168,40 @@ const ProductsExcel = () => {
         if (!id) { errors.push(`Dòng ${line}: thiếu ID sản phẩm.`); return; }
         if (seen.has(id)) { errors.push(`Dòng ${line}: ID ${id} bị trùng.`); return; }
         seen.add(id);
-        const type = String(row[HEADERS[3]] ?? "").trim();
-        if (!["1", "2", "3"].includes(type)) { errors.push(`Dòng ${line}: loại sản phẩm phải là 1, 2 hoặc 3.`); return; }
-        const price = Number(row[HEADERS[4]]);
-        const originalPrice = Number(row[HEADERS[5]]);
-        if (!Number.isFinite(price) || price < 0 || !Number.isFinite(originalPrice) || originalPrice < 0) {
-          errors.push(`Dòng ${line}: giá bán/giá gốc phải là số không âm.`); return;
+        const update: ProductRow = { _id: id };
+        const putText = (header: string, field: string, trim = true) => {
+          const raw = row[header];
+          if (raw === undefined || raw === null || String(raw) === "") return;
+          update[field] = trim ? String(raw).trim() : String(raw);
+        };
+        putText(HEADERS[1], "title");
+        putText(HEADERS[2], "brand");
+        putText(HEADERS[6], "categoryId");
+        putText(HEADERS[7], "category");
+        putText(HEADERS[8], "detail", false);
+        putText(HEADERS[9], "description", false);
+        const typeRaw = String(row[HEADERS[3]] ?? "").trim();
+        if (typeRaw) {
+          if (!["1", "2", "3"].includes(typeRaw)) { errors.push(`Dòng ${line}: loại sản phẩm phải là 1, 2 hoặc 3.`); return; }
+          update.type = typeRaw;
         }
-        try {
-          updates.push({
-            _id: id,
-            title: String(row[HEADERS[1]] ?? "").trim(),
-            brand: String(row[HEADERS[2]] ?? "").trim(),
-            type,
-            price: String(Math.round(price)),
-            originalPrice: String(Math.round(originalPrice)),
-            categoryId: String(row[HEADERS[6]] ?? "").trim() || null,
-            category: String(row[HEADERS[7]] ?? "").trim(),
-            detail: String(row[HEADERS[8]] ?? ""),
-            description: String(row[HEADERS[9]] ?? ""),
-            isVisible: parseVisibility(row[HEADERS[10]]),
-            compatibleVehicles: String(row[HEADERS[11]] ?? "").split(",").map((v) => v.trim()).filter(Boolean),
-          });
-        } catch (e: any) { errors.push(`Dòng ${line}: ${e.message}`); }
+        for (const [header, field] of [[HEADERS[4], "price"], [HEADERS[5], "originalPrice"]] as const) {
+          const raw = row[header];
+          if (raw === undefined || raw === null || String(raw).trim() === "") continue;
+          const value = Number(raw);
+          if (!Number.isFinite(value) || value < 0) { errors.push(`Dòng ${line}: ${header} phải là số không âm.`); return; }
+          update[field] = String(Math.round(value));
+        }
+        const visibility = row[HEADERS[10]];
+        if (visibility !== undefined && String(visibility).trim() !== "") {
+          try { update.isVisible = parseVisibility(visibility); }
+          catch (e: any) { errors.push(`Dòng ${line}: ${e.message}`); return; }
+        }
+        const vehicles = row[HEADERS[11]];
+        if (vehicles !== undefined && String(vehicles).trim() !== "") {
+          update.compatibleVehicles = String(vehicles).split(",").map((v) => v.trim()).filter(Boolean);
+        }
+        updates.push(update);
       });
       if (errors.length) {
         setSummary(`Đã kiểm tra ${rows.length} dòng; có ${errors.length} lỗi. Chưa cập nhật dữ liệu.`);
@@ -267,7 +308,7 @@ const ProductsExcel = () => {
         <Card variant="outlined"><CardContent><Stack spacing={2}>
           <Stack direction="row" spacing={1.5} alignItems="center"><FileDownloadOutlinedIcon color="success" /><Box>
             <Typography fontWeight={700}>1. Xuất Excel toàn bộ sản phẩm</Typography>
-            <Typography variant="body2" color="text.secondary">Tải toàn bộ sản phẩm và tạo sheet PhanLoai riêng để chỉnh sửa từng biến thể.</Typography>
+            <Typography variant="body2" color="text.secondary">Tải toàn bộ sản phẩm; có sheet PhanLoai và Mapping giải thích cột Excel tương ứng field database.</Typography>
           </Box></Stack>
           <Button variant="contained" color="success" startIcon={exporting ? <CircularProgress size={18} color="inherit" /> : <FileDownloadOutlinedIcon />} onClick={exportExcel} disabled={exporting || importing}>{exporting ? "Đang tải và tạo file…" : "Xuất tất cả sản phẩm"}</Button>
         </Stack></CardContent></Card>
@@ -283,7 +324,7 @@ const ProductsExcel = () => {
         {message && <Alert severity="success">{message}</Alert>}
         {error && <Alert severity="error" sx={{ whiteSpace: "pre-line" }}>{error}</Alert>}
         <Divider />
-        <Typography variant="body2" color="text.secondary">Hệ thống đối chiếu theo ID sản phẩm, từ chối dòng thiếu ID, ID trùng hoặc dữ liệu không hợp lệ. Giữ nguyên tiêu đề cột và ID khi chỉnh Excel.</Typography>
+        <Typography variant="body2" color="text.secondary">Hệ thống đối chiếu theo ID sản phẩm, từ chối dòng thiếu ID, ID trùng hoặc dữ liệu không hợp lệ. Giữ nguyên tiêu đề cột và ID khi chỉnh Excel. Ô trống được xem là không cập nhật; muốn xóa nội dung phải dùng chức năng sửa trực tiếp.</Typography>
       </Stack>
     </Box>
   );
