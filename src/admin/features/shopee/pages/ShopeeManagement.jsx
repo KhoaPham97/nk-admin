@@ -21,7 +21,7 @@ import {
   BarChart3,
 } from "lucide-react";
 
-import { shopeeApi } from "../services/shopeeApi";
+import { shopeeApi, setActiveShopeeShopId } from "../services/shopeeApi";
 
 import ShopeeShops from "../components/ShopeeShops";
 import ShopeeOrders from "../components/ShopeeOrders";
@@ -177,7 +177,10 @@ export default function ShopeeManagement() {
 
   const [stats, setStats] = useState(DEFAULT_STATS);
   const [shops, setShops] = useState([]);
-  const [selectedShopId, setSelectedShopId] = useState("");
+  const [selectedShopId, setSelectedShopId] = useState(() => {
+    try { return localStorage.getItem("activeShopeeShopId") || ""; }
+    catch { return ""; }
+  });
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -299,6 +302,10 @@ export default function ShopeeManagement() {
   }, [selectedShopId]);
 
   useEffect(() => {
+    setActiveShopeeShopId(selectedShopId);
+  }, [selectedShopId]);
+
+  useEffect(() => {
     loadDashboard();
   }, [loadDashboard, refreshKey]);
 
@@ -413,7 +420,11 @@ export default function ShopeeManagement() {
 
         <select
           value={selectedShopId}
-          onChange={(event) => setSelectedShopId(event.target.value)}
+          onChange={(event) => {
+            const nextShopId = event.target.value;
+            setActiveShopeeShopId(nextShopId);
+            setSelectedShopId(nextShopId);
+          }}
           disabled={!shops.length}
         >
           {!shops.length && <option value="">Chưa có gian hàng</option>}
