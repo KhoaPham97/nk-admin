@@ -26,6 +26,22 @@ export default function ShopeeShops({ onRefresh }) {
 
   useEffect(() => {
     load();
+
+    // OAuth opens Shopee in a separate tab. Refresh the list when the admin
+    // returns so the UI reflects every shop saved by the callback.
+    const refreshWhenReturning = () => {
+      if (document.visibilityState === "visible") {
+        load();
+      }
+    };
+
+    window.addEventListener("focus", refreshWhenReturning);
+    document.addEventListener("visibilitychange", refreshWhenReturning);
+
+    return () => {
+      window.removeEventListener("focus", refreshWhenReturning);
+      document.removeEventListener("visibilitychange", refreshWhenReturning);
+    };
   }, []);
 
   const connect = async () => {
