@@ -81,7 +81,7 @@ function applyActiveShopScope(endpoint, options = {}) {
 
   return {
     endpoint: scopedEndpoint,
-    options: { ...options, body: { shopId, ...options.body } },
+    options: { ...options, body: { ...options.body, shopId } },
   };
 }
 
@@ -299,6 +299,7 @@ export const shopeeApi = {
     const token = getToken();
     let response;
     try {
+      const activeShopId = getActiveShopeeShopId();
       response = await fetch(`${API_URL}/waybills/download`, {
         method: "POST",
         headers: {
@@ -306,7 +307,7 @@ export const shopeeApi = {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, ...(activeShopId ? { shopId: activeShopId } : {}) }),
       });
     } catch (error) {
       throw new Error(error?.message || "Không thể tải vận đơn Shopee.");
