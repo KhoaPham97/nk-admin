@@ -38,6 +38,53 @@ function getToken() {
   );
 }
 
+// Shop đang được chọn tại Shopee Center. Các API nghiệp vụ sẽ tự nhận
+// shopId này để tránh vô tình đọc/ghi dữ liệu của tất cả gian hàng.
+let activeShopeeShopId = "";
+
+export function setActiveShopeeShopId(shopId) {
+  activeShopeeShopId = String(shopId || "").trim();
+  if (activeShopeeShopId) {
+    localStorage.setItem("activeShopeeShopId", activeShopeeShopId);
+  } else {
+    localStorage.removeItem("activeShopeeShopId");
+  }
+}
+
+function getActiveShopeeShopId() {
+  if (activeShopeeShopId) return activeShopeeShopId;
+  try {
+    activeShopeeShopId = String(localStorage.getItem("activeShopeeShopId") || "").trim();
+  } catch {
+    activeShopeeShopId = "";
+  }
+  return activeShopeeShopId;
+}
+
+function isShopManagementEndpoint(endpoint) {
+  return /^\/(shops(?:\/|$)|auth(?:\?|$)|refresh-token(?:\?|$))/.test(endpoint);
+}
+
+function applyActiveShopScope(endpoint, options = {}) {
+  const shopId = getActiveShopeeShopId();
+  if (!shopId || isShopManagementEndpoint(endpoint)) return { endpoint, options };
+
+  const [path, queryString = ""] = endpoint.split("?");
+  const query = new URLSearchParams(queryString);
+  if (!query.has("shopId") && !query.has("shop_id")) query.set("shopId", shopId);
+  const scopedEndpoint = `${path}?${query.toString()}`;
+
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+  if (!options.body || typeof options.body !== "object" || isFormData || Array.isArray(options.body)) {
+    return { endpoint: scopedEndpoint, options };
+  }
+
+  return {
+    endpoint: scopedEndpoint,
+    options: { ...options, body: { shopId, ...options.body } },
+  };
+}
+
 // =====================================================
 // SHOP QUERY HELPER
 // =====================================================
@@ -61,6 +108,7 @@ const withShopId = (params = {}) => {
 // =====================================================
 
 async function request(endpoint, options = {}) {
+  ({ endpoint, options } = applyActiveShopScope(endpoint, options));
   const token = getToken();
 
   const isFormData =
