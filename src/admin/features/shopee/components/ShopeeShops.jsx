@@ -106,6 +106,11 @@ export default function ShopeeShops({ onRefresh }) {
         <div>
           <h3>Gian hàng Shopee</h3>
           <p>Quản lý các gian hàng đã kết nối với Nhật Khang Bike.</p>
+          <p className="sc-help-text">
+            Muốn thêm tài khoản Shopee khác: đăng xuất tài khoản Shopee hiện tại
+            trong trình duyệt trước, rồi nhấn Kết nối Shopee. Danh sách sẽ tự
+            làm mới khi bạn quay lại trang này.
+          </p>
         </div>
         <div className="sc-actions">
           <button
